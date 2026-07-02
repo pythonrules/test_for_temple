@@ -1,0 +1,120 @@
+{% extends "core/base.html" %}
+{% load static %}
+
+{% block title %}Membership — Hindu Temple of Hampton Roads{% endblock %}
+{% block description %}Become a member of the Hindu Temple of Hampton Roads.{% endblock %}
+{% block navbar_class %} is-scrolled{% endblock %}
+
+{% block content %}
+<header class="page-header">
+  <div class="container">
+    <div class="eyebrow center" style="color:#eeac5c; justify-content:center;">Join Our Temple Family</div>
+    <h1>Become a Member</h1>
+    <p>Membership keeps our daily worship, festivals, and programs thriving. Tell us a bit about yourself and our membership coordinator will follow up by email.</p>
+  </div>
+</header>
+
+<section class="form-section">
+  <div class="container form-shell">
+    <aside class="form-aside reveal">
+      <h3>Why become a member?</h3>
+      <p style="font-size:0.94rem; color:rgba(255,255,255,0.85);">Membership directly supports temple operations, renovations, and community programs for ~500 families across Hampton Roads.</p>
+      <ul>
+        <li><svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Priority access to puja booking &amp; hall rentals</li>
+        <li><svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Voting rights at annual general meetings</li>
+        <li><svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Invitations to members-only events</li>
+        <li><svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> A direct hand in our 2026 renovation campaign</li>
+      </ul>
+    </aside>
+
+    <form id="membership-form" class="card-form reveal" novalidate>
+      {% csrf_token %}
+      <input type="text" name="website" class="honeypot" tabindex="-1" autocomplete="off" />
+
+      <div class="field">
+        <label>Membership Tier</label>
+        <div class="tier-options">
+          <label class="option-card">
+            <input type="radio" name="tier" value="individual" required />
+            <div class="opt-title">Individual</div>
+            <div class="opt-desc">For a single member</div>
+          </label>
+          <label class="option-card">
+            <input type="radio" name="tier" value="family" />
+            <div class="opt-title">Family</div>
+            <div class="opt-desc">Covers your full household</div>
+          </label>
+          <label class="option-card">
+            <input type="radio" name="tier" value="senior" />
+            <div class="opt-title">Senior</div>
+            <div class="opt-desc">Ages 65+</div>
+          </label>
+          <label class="option-card">
+            <input type="radio" name="tier" value="lifetime" />
+            <div class="opt-title">Lifetime</div>
+            <div class="opt-desc">One-time, lasting membership</div>
+          </label>
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="fullName">Full Name</label>
+          <input type="text" id="fullName" name="fullName" required maxlength="120" placeholder="Jane Patel" />
+        </div>
+        <div class="field">
+          <label for="email">Email Address</label>
+          <input type="email" id="email" name="email" required maxlength="200" placeholder="jane@example.com" />
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="phone">Phone <span style="font-weight:500; color:var(--ink-500);">(optional)</span></label>
+          <input type="tel" id="phone" name="phone" maxlength="30" placeholder="(757) 555-0123" />
+        </div>
+        <div class="field">
+          <label for="familyMembers">Family Members <span style="font-weight:500; color:var(--ink-500);">(optional)</span></label>
+          <input type="text" id="familyMembers" name="familyMembers" maxlength="200" placeholder="Names of family members to include" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="address">Mailing Address <span style="font-weight:500; color:var(--ink-500);">(optional)</span></label>
+        <input type="text" id="address" name="address" maxlength="200" placeholder="Street, City, State, ZIP" />
+      </div>
+
+      <div class="submit-row">
+        <button type="submit" class="btn btn-primary">Submit Application</button>
+        <span class="spinner"></span>
+      </div>
+      <div class="form-feedback"></div>
+    </form>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{% static 'js/forms.js' %}"></script>
+<script>
+  TempleForms.handleForm('membership-form', '{% url "membership" %}', function (form) {
+    var data = new FormData(form);
+    var tier = data.get('tier');
+    if (!tier) {
+      var feedback = form.querySelector('.form-feedback');
+      feedback.className = 'form-feedback error';
+      feedback.textContent = 'Please select a membership tier.';
+      return null;
+    }
+    return {
+      website: data.get('website') || '',
+      full_name: (data.get('fullName') || '').toString(),
+      email: (data.get('email') || '').toString(),
+      phone: (data.get('phone') || '').toString(),
+      tier: tier,
+      address: (data.get('address') || '').toString(),
+      family_members: (data.get('familyMembers') || '').toString(),
+    };
+  });
+</script>
+{% endblock %}

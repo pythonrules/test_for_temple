@@ -1,0 +1,158 @@
+{% extends "core/base.html" %}
+{% load static %}
+
+{% block title %}Donate — Hindu Temple of Hampton Roads{% endblock %}
+{% block description %}Support the Hindu Temple of Hampton Roads renovation campaign and community programs.{% endblock %}
+{% block navbar_class %} is-scrolled{% endblock %}
+
+{% block content %}
+<header class="page-header">
+  <div class="container">
+    <div class="eyebrow center" style="color:#eeac5c; justify-content:center;">2026 Renovation Campaign</div>
+    <h1>Make a Donation</h1>
+    <p>Every gift helps fund HVAC replacement, roof repairs, and the programs that bring nearly 500 families together. Submit your pledge below and our team will follow up with payment details.</p>
+  </div>
+</header>
+
+<section class="form-section">
+  <div class="container form-shell">
+    <aside class="form-aside reveal">
+      <h3>Where your gift goes</h3>
+      <p style="font-size:0.94rem; color:rgba(255,255,255,0.85);">We're currently 62% toward our $220,000 renovation goal — HVAC, roofing, and resurfacing work to keep the temple safe and open for generations.</p>
+      <ul>
+        <li><svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Renovation: HVAC, roof &amp; resurfacing</li>
+        <li><svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Indian Heritage Foundation endowment</li>
+        <li><svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Sunday Bhajan Prasad sponsorship</li>
+        <li><svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> General temple operations</li>
+      </ul>
+    </aside>
+
+    <form id="donate-form" class="card-form reveal" novalidate>
+      {% csrf_token %}
+      <input type="text" name="website" class="honeypot" tabindex="-1" autocomplete="off" />
+
+      <div class="field">
+        <label>Choose an Amount</label>
+        <div class="amount-options">
+          <label class="amount-chip"><input type="radio" name="amountPreset" value="1" /> $1</label>
+          <label class="amount-chip"><input type="radio" name="amountPreset" value="5" /> $5</label>
+          <label class="amount-chip"><input type="radio" name="amountPreset" value="25" /> $25</label>
+          <label class="amount-chip"><input type="radio" name="amountPreset" value="50" /> $50</label>
+        </div>
+        <input type="number" id="amount" name="amount" min="1" max="1000000" step="1" placeholder="Or enter a custom amount ($)" />
+      </div>
+
+      <div class="field">
+        <label>Designate Your Gift</label>
+        <div class="fund-options">
+          <label class="option-card">
+            <input type="radio" name="fund" value="general" required />
+            <div class="opt-title">General Fund</div>
+            <div class="opt-desc">Where it's needed most</div>
+          </label>
+          <label class="option-card">
+            <input type="radio" name="fund" value="renovation" />
+            <div class="opt-title">Renovation Fund</div>
+            <div class="opt-desc">HVAC, roof &amp; resurfacing</div>
+          </label>
+          <label class="option-card">
+            <input type="radio" name="fund" value="ihf-endowment" />
+            <div class="opt-title">IHF Endowment</div>
+            <div class="opt-desc">Indian Heritage Foundation</div>
+          </label>
+          <label class="option-card">
+            <input type="radio" name="fund" value="bhajan-prasad" />
+            <div class="opt-title">Bhajan Prasad</div>
+            <div class="opt-desc">Sunday sponsorship</div>
+          </label>
+        </div>
+      </div>
+
+      <div class="checkbox-row">
+        <input type="checkbox" id="isAnonymous" name="isAnonymous" />
+        <label for="isAnonymous">Give anonymously</label>
+      </div>
+
+      <div class="field-row">
+        <div class="field" id="fullName-field">
+          <label for="fullName">Full Name</label>
+          <input type="text" id="fullName" name="fullName" maxlength="120" placeholder="Jane Patel" />
+        </div>
+        <div class="field">
+          <label for="email">Email Address</label>
+          <input type="email" id="email" name="email" required maxlength="200" placeholder="jane@example.com" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="note">Note <span style="font-weight:500; color:var(--ink-500);">(optional)</span></label>
+        <textarea id="note" name="note" maxlength="500" placeholder="In honor of, in memory of, or any message for our team"></textarea>
+      </div>
+
+      <div class="submit-row">
+        <button type="submit" class="btn btn-primary">Submit Pledge</button>
+        <span class="spinner"></span>
+      </div>
+      <div class="form-feedback"></div>
+    </form>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{% static 'js/forms.js' %}"></script>
+<script>
+  (function () {
+    var presetInputs = document.querySelectorAll('input[name="amountPreset"]');
+    var amountField = document.getElementById('amount');
+    presetInputs.forEach(function (input) {
+      input.addEventListener('change', function () { amountField.value = input.value; });
+    });
+    amountField.addEventListener('input', function () {
+      presetInputs.forEach(function (input) { input.checked = false; });
+    });
+
+    var anonCheckbox = document.getElementById('isAnonymous');
+    var fullNameField = document.getElementById('fullName');
+    anonCheckbox.addEventListener('change', function () {
+      fullNameField.disabled = anonCheckbox.checked;
+      if (anonCheckbox.checked) fullNameField.value = '';
+    });
+
+    // form.reset() (run after a successful submit) unchecks the anonymous box
+    // but never fires its change handler, which would leave the name field
+    // stuck disabled for the next donor.
+    document.getElementById('donate-form').addEventListener('reset', function () {
+      setTimeout(function () { fullNameField.disabled = anonCheckbox.checked; }, 0);
+    });
+  })();
+
+  TempleForms.handleForm('donate-form', '{% url "donate" %}', function (form) {
+    var data = new FormData(form);
+    var fund = data.get('fund');
+    var feedback = form.querySelector('.form-feedback');
+
+    if (!fund) {
+      feedback.className = 'form-feedback error';
+      feedback.textContent = "Please select where your gift should go.";
+      return null;
+    }
+    var amount = parseFloat(data.get('amount'));
+    if (!amount || amount < 1) {
+      feedback.className = 'form-feedback error';
+      feedback.textContent = 'Please choose or enter a donation amount.';
+      return null;
+    }
+
+    return {
+      website: data.get('website') || '',
+      full_name: (data.get('fullName') || '').toString(),
+      email: (data.get('email') || '').toString(),
+      fund: fund,
+      amount: amount,
+      is_anonymous: data.get('isAnonymous') === 'on',
+      note: (data.get('note') || '').toString(),
+    };
+  });
+</script>
+{% endblock %}

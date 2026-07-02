@@ -1,0 +1,191 @@
+{% extends "core/base.html" %}
+{% load static %}
+
+{% block title %}Facility Rentals — Hindu Temple of Hampton Roads{% endblock %}
+{% block description %}Request use of Hindu Temple of Hampton Roads facilities for religious, cultural, or community events.{% endblock %}
+{% block navbar_class %} is-scrolled{% endblock %}
+
+{% block content %}
+<header class="page-header">
+  <div class="container">
+    <div class="eyebrow center" style="color:#eeac5c; justify-content:center;">Temple Facilities</div>
+    <h1>Reserve a Space</h1>
+    <p>Temple members may request use of our facilities for religious, cultural, or educational programs. Prior permission from the temple committee is required before submitting this form.</p>
+  </div>
+</header>
+
+<section class="form-section">
+  <div class="container form-shell">
+
+    <aside class="form-aside reveal">
+      <h3>Before you reserve</h3>
+      <p style="font-size:0.94rem; color:rgba(255,255,255,0.85); margin-bottom:18px;">You must obtain prior permission from the temple committee or proper authority before submitting this form. For private personal functions, a separate rental contract is required.</p>
+      <ul>
+        <li>
+          <svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Turn off all lights, A/C, and audio when finished
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Return all chairs &amp; tables to proper storage
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Remove trash and clean/vacuum floors
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Lock all windows and doors
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Leave bathrooms in good condition
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          You are responsible for any damage to temple property
+        </li>
+      </ul>
+      <p style="font-size:0.84rem; color:rgba(255,255,255,0.65); margin-top:20px;">Questions? Call us at <a href="tel:7573827776" style="color:var(--saffron-400);">757-382-7776</a></p>
+    </aside>
+
+    <form id="rental-form" class="card-form reveal" novalidate>
+      {% csrf_token %}
+      <input type="text" name="website" class="honeypot" tabindex="-1" autocomplete="off" />
+
+      <h2 style="font-size:1.4rem; margin-bottom:6px;">Your Information</h2>
+      <p class="field-hint" style="margin-bottom:22px;">Please provide your name and a phone number where the committee can reach you.</p>
+
+      <div class="field-row">
+        <div class="field" style="flex:0 0 110px;">
+          <label for="salutation">Title</label>
+          <select id="salutation" name="salutation">
+            <option value="Mr.">Mr.</option>
+            <option value="Mrs.">Mrs.</option>
+            <option value="Ms.">Ms.</option>
+          </select>
+        </div>
+        <div class="field" style="flex:1;">
+          <label for="full_name">Full Name</label>
+          <input type="text" id="full_name" name="full_name" required maxlength="120" placeholder="Your full name" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="phone">Phone Number</label>
+        <input type="tel" id="phone" name="phone" required maxlength="30" placeholder="(757) 555-0123" />
+      </div>
+
+      <h2 style="font-size:1.4rem; margin:28px 0 6px;">Facilities Needed</h2>
+      <p class="field-hint" style="margin-bottom:16px;">Select all spaces you will be using.</p>
+
+      <div class="facility-options">
+        <label class="option-card">
+          <input type="checkbox" name="facility_main_hall" />
+          <div class="opt-title">Main Hall</div>
+        </label>
+        <label class="option-card">
+          <input type="checkbox" name="facility_kitchen_dining" />
+          <div class="opt-title">Kitchen / Dining Hall</div>
+        </label>
+        <label class="option-card">
+          <input type="checkbox" name="facility_dressing_room" />
+          <div class="opt-title">Dressing Room</div>
+        </label>
+        <label class="option-card">
+          <input type="checkbox" name="facility_multipurpose" />
+          <div class="opt-title">Multipurpose Room</div>
+        </label>
+        <label class="option-card">
+          <input type="checkbox" name="facility_stage" />
+          <div class="opt-title">Stage</div>
+        </label>
+      </div>
+
+      <h2 style="font-size:1.4rem; margin:28px 0 6px;">Event Details</h2>
+      <p class="field-hint" style="margin-bottom:22px;">Describe the religious or cultural program you are hosting.</p>
+
+      <div class="field">
+        <label for="event_description">Event / Program Name</label>
+        <input type="text" id="event_description" name="event_description" required maxlength="300" placeholder="e.g. Ganesh Puja, Balakendra Class, Cultural Program" />
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="event_date">Date</label>
+          <input type="date" id="event_date" name="event_date" required />
+        </div>
+        <div class="field">
+          <label for="time_from">Start Time</label>
+          <input type="time" id="time_from" name="time_from" required />
+        </div>
+        <div class="field">
+          <label for="time_to">End Time</label>
+          <input type="time" id="time_to" name="time_to" required />
+        </div>
+      </div>
+
+      <div class="rental-terms">
+        <h3>Terms &amp; Responsibilities</h3>
+        <p>I will ensure all current rules and regulations of the Temple and any City of Chesapeake requirements are followed. When the function is finished, I agree to turn off all lights, heating/air conditioning, audio system, and utilities. All chairs and tables will be returned to proper storage. I will remove trash, clean and vacuum floors, and leave bathrooms in good condition. Windows and doors will be closed and locked. I am responsible for any damage to Temple property and will be present for any walk-through inspection.</p>
+        <p style="margin-top:10px;"><strong>I understand that failure to follow the above may require written permission from the Temple Committee before I can reserve facilities again.</strong></p>
+      </div>
+
+      <div class="checkbox-row" style="margin-top:20px;">
+        <input type="checkbox" id="agreed_to_terms" name="agreed_to_terms" />
+        <label for="agreed_to_terms">I have read and agree to all terms and responsibilities above</label>
+      </div>
+
+      <div class="submit-row" style="margin-top:24px;">
+        <button type="submit" class="btn btn-primary">Submit Request</button>
+        <span class="spinner"></span>
+      </div>
+      <div class="form-feedback"></div>
+    </form>
+
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{% static 'js/forms.js' %}"></script>
+<script>
+  TempleForms.handleForm('rental-form', '{% url "rentals" %}', function (form) {
+    var feedback = form.querySelector('.form-feedback');
+
+    var facilities = ['facility_main_hall', 'facility_kitchen_dining', 'facility_dressing_room', 'facility_multipurpose', 'facility_stage'];
+    var anyFacility = facilities.some(function (f) {
+      return form.querySelector('input[name="' + f + '"]').checked;
+    });
+    if (!anyFacility) {
+      feedback.className = 'form-feedback error';
+      feedback.textContent = 'Please select at least one facility.';
+      return null;
+    }
+
+    if (!form.querySelector('input[name="agreed_to_terms"]').checked) {
+      feedback.className = 'form-feedback error';
+      feedback.textContent = 'You must agree to the terms to submit this request.';
+      return null;
+    }
+
+    var data = new FormData(form);
+    return {
+      website: data.get('website') || '',
+      salutation: data.get('salutation') || 'Mr.',
+      full_name: (data.get('full_name') || '').trim(),
+      phone: (data.get('phone') || '').trim(),
+      facility_main_hall: form.querySelector('input[name="facility_main_hall"]').checked,
+      facility_kitchen_dining: form.querySelector('input[name="facility_kitchen_dining"]').checked,
+      facility_dressing_room: form.querySelector('input[name="facility_dressing_room"]').checked,
+      facility_multipurpose: form.querySelector('input[name="facility_multipurpose"]').checked,
+      facility_stage: form.querySelector('input[name="facility_stage"]').checked,
+      event_description: (data.get('event_description') || '').trim(),
+      event_date: data.get('event_date') || '',
+      time_from: data.get('time_from') || '',
+      time_to: data.get('time_to') || '',
+      agreed_to_terms: form.querySelector('input[name="agreed_to_terms"]').checked,
+    };
+  });
+</script>
+{% endblock %}

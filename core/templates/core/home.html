@@ -1,0 +1,190 @@
+{% extends "core/base.html" %}
+
+{% block content %}
+<header class="hero">
+  <svg class="hero-mandala" viewBox="0 0 200 200" fill="none">
+    <circle cx="100" cy="100" r="98" stroke="#e8c873" stroke-width="0.6"/>
+    <circle cx="100" cy="100" r="78" stroke="#e8c873" stroke-width="0.6"/>
+    <circle cx="100" cy="100" r="58" stroke="#e8c873" stroke-width="0.6"/>
+    <circle cx="100" cy="100" r="38" stroke="#e8c873" stroke-width="0.6"/>
+    <g stroke="#e8c873" stroke-width="0.6">
+      <line x1="100" y1="2" x2="100" y2="198"/>
+      <line x1="2" y1="100" x2="198" y2="100"/>
+      <line x1="30" y1="30" x2="170" y2="170"/>
+      <line x1="170" y1="30" x2="30" y2="170"/>
+    </g>
+  </svg>
+  <div class="container">
+    <div class="hero-content">
+      <div class="eyebrow" style="color:#eeac5c">Chesapeake, Virginia</div>
+      <h1 class="reveal is-visible">A home for faith, <em>culture</em> &amp; community</h1>
+      <p class="lead reveal is-visible">24,000 square feet of temple complex set on 10 acres of waterfront land — proudly serving roughly 500 families across Hampton Roads with daily worship, education, and seva.</p>
+      <div class="hero-actions reveal is-visible">
+        <a href="{% url 'donate' %}" class="btn btn-primary">Donate Now</a>
+        <a href="{% url 'membership' %}" class="btn btn-outline">Become a Member</a>
+      </div>
+      <div class="hero-stats reveal is-visible">
+        <div><strong>500+</strong><span>Member Families</span></div>
+        <div><strong>10</strong><span>Acres of Waterfront Land</span></div>
+        <div><strong>24K</strong><span>Sq. Ft. Temple Complex</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="scroll-cue"><span>Scroll</span><span class="dot"></span></div>
+</header>
+
+<section class="about" id="about">
+  <div class="container about-grid">
+    <div class="about-copy reveal">
+      <div class="eyebrow">Our Story</div>
+      <h2 style="font-size:2.2rem; margin-bottom:18px;">Rooted in tradition, growing with our community</h2>
+      <p>For decades, the Hindu Temple of Hampton Roads has woven culture and religion into the daily lives of families across the region. What began as a small gathering of devotees has grown into a thriving spiritual home on 10 acres of waterfront land in Chesapeake.</p>
+      <p>Today, our 24,000 square foot complex welcomes close to 500 families for daily worship, festivals, education, and seva — with new programs in yoga therapy, youth development, and community sport bringing the next generation closer to our traditions.</p>
+      <p>This year brings major renovations — HVAC replacement, roof repairs, and resurfacing — to ensure our temple continues to serve generations to come.</p>
+    </div>
+    <div class="about-panel reveal">
+      <h3>At a Glance</h3>
+      <div class="panel-stat"><span>Temple complex</span><strong>24,000 sq ft</strong></div>
+      <div class="panel-stat"><span>Land</span><strong>10 acres, waterfront</strong></div>
+      <div class="panel-stat"><span>Community</span><strong>~500 families</strong></div>
+      <div class="panel-stat"><span>Open</span><strong>7 days a week</strong></div>
+    </div>
+  </div>
+</section>
+
+<section class="campaign">
+  <div class="container campaign-inner reveal">
+    <div>
+      <h2>2026 Renovation Campaign</h2>
+      <p>HVAC replacement, roof repairs, and asphalt resurfacing — essential work to protect our temple for the next generation. Help us reach our goal.</p>
+      <div class="progress-track"><div class="progress-fill"></div></div>
+      <div class="progress-label">62% of $220,000 raised</div>
+    </div>
+    <a href="{% url 'donate' %}" class="btn btn-maroon">Support the Renovation</a>
+  </div>
+</section>
+
+<section class="programs" id="programs">
+  <div class="container">
+    <div class="section-head reveal">
+      <div class="eyebrow">Community Life</div>
+      <h2>Programs &amp; Activities</h2>
+      <p>From spiritual education to sport and seva, there's a place for every member of the family.</p>
+    </div>
+    <div class="program-grid reveal-stagger">
+      <div class="program-card reveal" style="--i:0">
+        <div class="program-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3v18M5 8c2 2 5 2 7 0s5-2 7 0M5 16c2 2 5 2 7 0s5-2 7 0" stroke="#4a0e1c" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+        <h3>Balakendra</h3>
+        <p>Weekly classes nurturing the spiritual and cultural growth of our youngest devotees.</p>
+        <span class="tag-soon">Details coming soon</span>
+      </div>
+      <div class="program-card reveal" style="--i:1">
+        <div class="program-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M12 2a5 5 0 100 10 5 5 0 000-10zM4 22c0-4.4 3.6-8 8-8s8 3.6 8 8" stroke="#4a0e1c" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+        <h3>Yoga Therapy</h3>
+        <p>Guided yoga sessions for wellness, balance, and community connection.</p>
+        <span class="tag-soon">Details coming soon</span>
+      </div>
+      <div class="program-card reveal" style="--i:2">
+        <div class="program-icon"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#4a0e1c" stroke-width="1.6"/><path d="M9 9l6 6M9 9v4M9 9h4" stroke="#4a0e1c" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+        <h3>Cricket Club</h3>
+        <p>Competing in the Mid-Atlantic Cricket League and Hampton Roads Cricket Organization.</p>
+        <span class="tag-soon">Details coming soon</span>
+      </div>
+      <div class="program-card reveal" style="--i:3">
+        <div class="program-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M12 21s-7-4.5-9-9a5 5 0 019-3 5 5 0 019 3c-2 4.5-9 9-9 9z" stroke="#4a0e1c" stroke-width="1.6" stroke-linejoin="round"/></svg></div>
+        <h3>Jeevan Sandhya Mandal</h3>
+        <p>A gathering for seniors to connect, share, and celebrate together.</p>
+        <span class="tag-soon">Details coming soon</span>
+      </div>
+      <div class="program-card reveal" style="--i:4">
+        <div class="program-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6" stroke="#4a0e1c" stroke-width="1.6" stroke-linejoin="round"/></svg></div>
+        <h3>Gujarati Samaj</h3>
+        <p>Celebrating Gujarati language, food, and culture with the wider community.</p>
+        <span class="tag-soon">Details coming soon</span>
+      </div>
+      <div class="program-card reveal" style="--i:5">
+        <div class="program-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M4 19h16M6 19V9l3-2 3 2v10M12 19V5l3-2 3 2v14" stroke="#4a0e1c" stroke-width="1.6" stroke-linejoin="round"/></svg></div>
+        <h3>Taste of India</h3>
+        <p>Our beloved annual food festival, bringing the flavors of India to Hampton Roads.</p>
+        <span class="tag-soon">Details coming soon</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="visit" id="visit">
+  <div class="container visit-grid">
+    <div class="reveal">
+      <div class="eyebrow">Visit Us</div>
+      <h2 style="margin-bottom:24px;">Temple Hours</h2>
+      <table class="hours-table">
+        <tr><td>Monday &ndash; Friday</td><td>10AM&ndash;12PM, 6PM&ndash;8PM</td></tr>
+        <tr><td>Saturday</td><td>10AM&ndash;12PM, 5PM&ndash;8PM</td></tr>
+        <tr><td>Sunday</td><td>10AM&ndash;8PM</td></tr>
+      </table>
+    </div>
+    <div class="visit-card reveal" id="contact">
+      <h3>Get in Touch</h3>
+      <div class="contact-row">
+        <span class="ico"><svg viewBox="0 0 24 24" fill="none"><path d="M21 10c0 7-9 12-9 12S3 17 3 10a9 9 0 1118 0z" stroke="#631427" stroke-width="1.6"/><circle cx="12" cy="10" r="2.4" stroke="#631427" stroke-width="1.4"/></svg></span>
+        <div><strong>Address</strong><span>217 Sampson Creek Road, Chesapeake, VA 23322</span></div>
+      </div>
+      <div class="contact-row">
+        <span class="ico"><svg viewBox="0 0 24 24" fill="none"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 015 6a2 2 0 012-2z" stroke="#631427" stroke-width="1.4" stroke-linejoin="round"/></svg></span>
+        <div><strong>Phone</strong><a href="tel:7573827777">757-382-7777</a></div>
+      </div>
+      <div class="contact-row">
+        <span class="ico"><svg viewBox="0 0 24 24" fill="none"><path d="M3 6h18v12H3V6z" stroke="#631427" stroke-width="1.4"/><path d="M3 7l9 6 9-6" stroke="#631427" stroke-width="1.4"/></svg></span>
+        <div><strong>Email (preferred)</strong><a href="mailto:hindutemplehr@gmail.com">hindutemplehr@gmail.com</a></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="cta-strip">
+  <div class="container reveal">
+    <h2>Join our temple family</h2>
+    <p>Whether through membership or a gift toward our renovation campaign, your support keeps this sacred space thriving for generations to come.</p>
+    <div class="cta-actions">
+      <a href="{% url 'membership' %}" class="btn btn-primary">Become a Member</a>
+      <a href="{% url 'donate' %}" class="btn btn-outline">Make a Donation</a>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block footer_content %}
+<div class="footer-grid">
+  <div class="footer-brand">
+    <div class="brand" style="color:#fff;">
+      <span class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M12 2L4 9v11h16V9l-8-7z" stroke="#4a0e1c" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      </span>
+      Hindu Temple of Hampton Roads
+    </div>
+    <p>A 24,000 sq. ft. temple complex on 10 acres of waterfront land in Chesapeake, VA &mdash; serving approximately 500 families.</p>
+  </div>
+  <div class="footer-col">
+    <h4>Explore</h4>
+    <ul>
+      <li><a href="#about">About Us</a></li>
+      <li><a href="#programs">Programs</a></li>
+      <li><a href="{% url 'events' %}">Events</a></li>
+      <li><a href="#visit">Hours</a></li>
+      <li><a href="{% url 'rentals' %}">Rentals</a></li>
+      <li><a href="#contact">Contact</a></li>
+    </ul>
+  </div>
+  <div class="footer-col">
+    <h4>Get Involved</h4>
+    <ul>
+      <li><a href="{% url 'membership' %}">Membership</a></li>
+      <li><a href="{% url 'donate' %}">Donate</a></li>
+    </ul>
+  </div>
+</div>
+<div class="footer-bottom">
+  <span>&copy; 2026 Hindu Temple of Hampton Roads. All rights reserved.</span>
+  <span>217 Sampson Creek Road, Chesapeake, VA 23322 &middot; 757-382-7777</span>
+</div>
+{% endblock %}

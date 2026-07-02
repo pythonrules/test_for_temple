@@ -1,0 +1,426 @@
+===============================================================================
+SESSION LOG: Torture-testing and hardening the temple website
+===============================================================================
+This file is a human-readable walkthrough of everything done in this session,
+in order, with the exact commands used and what each one accomplished. Written
+so a person (not just Claude) can follow along or repeat/verify any step.
+
+Tooling note: commands were run through PowerShell on Windows.
+
+
+-------------------------------------------------------------------------------
+PART 1 — READING THE CODEBASE (no changes made yet)
+-------------------------------------------------------------------------------
+
+Before touching anything, every file in the project was read to build a full
+picture of how the site works:
+
+  - core/models.py            (FacilityRentalRequest, MembershipApplication,
+                                DonationPledge database models)
+  - core/views.py             (the request-handling logic for every page/form)
+  - core/forms.py             (validation rules for the three forms)
+  - core/urls.py              (URL routing for the "core" app)
+  - templehr/settings.py      (Django project configuration)
+  - templehr/urls.py          (top-level URL routing)
+  - core/admin.py             (Django admin panel configuration)
+  - core/tests.py             (the existing automated test suite)
+  - static/js/forms.js        (shared JS that submits all three forms via fetch)
+  - core/migrations/0001_initial.py and 0002_facilityrentalrequest.py
+                               (database schema history)
+  - core/templates/core/donate.html, rentals.html, membership.html, base.html,
+    home.html, events.html, 404.html
+  - static/js/main.js         (nav/scroll behavior, unrelated to forms)
+  - requirements.txt, README.md, .gitignore
+
+No commands were needed for this step — just reading each file with a file
+Reader tool.
+
+
+-------------------------------------------------------------------------------
+PART 2 — RUNNING THE EXISTING TEST SUITE
+-------------------------------------------------------------------------------
+
+Command:
+    python manage.py test -v 2
+
+What it did:
+    Ran Django's built-in test runner in verbose mode (-v 2 prints each test
+    name as it runs, not just dots). This creates a temporary throwaway test
+    database, runs every test in core/tests.py against it, then destroys that
+    database — your real db.sqlite3 is never touched by "manage.py test".
+
+Result:
+    44 tests, all passed ("OK").
+
+
+-------------------------------------------------------------------------------
+PART 3 — CHECKING DJANGO'S BUILT-IN HEALTH CHECKS
+-------------------------------------------------------------------------------
+
+Command:
+    python manage.py check --deploy
+
+What it did:
+    Django's own auditor for production-readiness. It doesn't run your code —
+    it inspects settings.py and reports known deployment risks.
+
+Result (6 warnings, all expected for a dev environment):
+    - security.W004: no SECURE_HSTS_SECONDS set
+    - security.W008: SECURE_SSL_REDIRECT not True
+    - security.W009: SECRET_KEY looks auto-generated / insecure
+    - security.W012: SESSION_COOKIE_SECURE not True
+    - security.W016: CSRF_COOKIE_SECURE not True
+    - security.W018: DEBUG is True
+
+    (These were later discussed in the "is this ready to publish" conversation
+    — they're pre-launch items, not bugs, and are not fixed by this session's
+    code changes because they require production-specific values like your
+    real domain and hosting HTTPS setup.)
+
+Command:
+    python manage.py makemigrations --check --dry-run
+
+What it did:
+    Checks whether any model in models.py has changed in a way that would
+    require a new migration file, without actually creating one.
+
+Result:
+    "No changes detected" — the two existing migration files fully describe
+    the current models.py.
+
+
+-------------------------------------------------------------------------------
+PART 4 — WRITING AN ADVERSARIAL "TORTURE" TEST SUITE
+-------------------------------------------------------------------------------
+
+A new file was created: core/tests_torture.py
+
+What it did:
+    A from-scratch set of ~62 tests designed to attack the app the way a bot,
+    a careless user, or an attacker might: malformed JSON, wrong data types
+    (lists instead of strings, booleans instead of numbers), boundary values
+    (amount exactly at the min/max), unicode and emoji names, oversized
+    request bodies, wrong HTTP methods, admin panel abuse, and rate-limiter
+    edge cases. Each test either asserts correct behavior already exists, or
+    is a "bug probe" that is expected to FAIL if a bug exists (documented with
+    a "BUG PROBE:" comment explaining what gap it's checking for).
+
+Command:
+    python manage.py test core.tests_torture -v 1
+
+What it did:
+    Ran only the new torture suite (not the original tests.py) to see which
+    probes passed and which failed.
+
+Result: 15 tests failed out of 62. Each failure was inspected individually
+to confirm it was a real bug and not a bad test. The 15 real bugs found:
+
+  1. Rentals form has no rate limiting (unlimited submissions possible)
+  2. Rentals form has no honeypot spam field
+  3. Past event dates were accepted for rentals
+  4. The exact same facility/date/time could be booked twice (double-booking)
+  5. Rentals had zero test coverage before this session
+  6. Admin "Add" page for donations threw a 500 server error
+  7. Admin "Add" page for rentals threw a 500 server error
+  8. Admin "Add" page for membership silently created a blank database record
+  9. Sending a list (e.g. ["Bobby","Tables"]) as a name field got stored as
+     the literal text "['Bobby', 'Tables']" instead of being rejected
+ 10. HEAD requests to /donate/, /membership/, /rentals/ incorrectly returned
+     405 Method Not Allowed
+ 11. The rate limiter used one shared counter for ALL three forms, so 5
+     donations in a row would block an unrelated membership application
+ 12. The rate limiter dictionary grows forever and is never cleaned up
+ 13. Error messages never said WHICH field was wrong (e.g. just "This field
+     is required" instead of "Email Address: This field is required")
+ 14. A donation amount like "1e2" was stored correctly as 100.00 in the
+     database, but the confirmation message displayed the ugly "$1E+2"
+ 15. The Events page's calendar iframe was pointed at a personal Gmail
+     address, publicly visible in the page's HTML source
+
+(A 16th issue — the donate page's "Give anonymously" checkbox permanently
+disabling the Full Name field after a successful submission — was found by
+manually reading donate.html's JavaScript, not by an automated test, since it
+requires a real browser to reproduce a form.reset() quirk.)
+
+
+-------------------------------------------------------------------------------
+PART 5 — A LIVE SMOKE TEST BEFORE MAKING CHANGES
+-------------------------------------------------------------------------------
+
+Command:
+    python manage.py runserver 127.0.0.1:8731 --noreload
+    (run in the background)
+
+What it did:
+    Started the actual Django development web server on port 8731, so pages
+    could be requested exactly as a real browser would, over real HTTP.
+
+Command (PowerShell, checking every page loads):
+    Invoke-WebRequest against / , /events/ , /rentals/ , /membership/ ,
+    /donate/ , /static/css/style.css , /static/js/forms.js , and a bogus
+    /nope/ URL.
+
+Result:
+    Every real page returned HTTP 200, static files served correctly, and the
+    unknown URL correctly returned 404.
+
+Command (simulating the browser's exact submission flow):
+    A PowerShell script that:
+      1. Requested /donate/ to get a session cookie and scrape the CSRF token
+         out of the rendered HTML (same as the page's own JavaScript does).
+      2. POSTed a JSON donation payload to /donate/ with that CSRF token in
+         the X-CSRFToken header, exactly like static/js/forms.js does.
+
+Result:
+    Got back a real 200 response with the "Thank you" message — confirming
+    the whole CSRF + JSON submission pipeline genuinely works end-to-end, not
+    just inside the test framework.
+
+Cleanup command:
+    python manage.py shell -c "from core.models import DonationPledge; print(DonationPledge.objects.filter(email='smoke@example.com').delete())"
+
+What it did:
+    Opened a Django interactive shell, ran one Python line to find and delete
+    the test donation record created by the smoke test above, so it wouldn't
+    pollute the real database. Printed confirmation that 1 object was deleted.
+
+The background server was then stopped (TaskStop on the background job).
+
+
+-------------------------------------------------------------------------------
+PART 6 — FIXING EVERY BUG (the user said "fix everything")
+-------------------------------------------------------------------------------
+
+Each fix below is a full-file rewrite (Write tool) or a targeted patch (Edit
+tool) to an existing file.
+
+--- core/views.py (full rewrite) ---
+  - Added "HEAD" to the list of allowed methods on all three views
+    (require_http_methods(["GET", "HEAD", "POST"])) — fixes bug #10.
+  - Added @rate_limited to rental_view — fixes bug #1.
+  - Rewrote the rate limiter to key on (form_name, ip_address) instead of
+    just ip_address, so each form gets its own quota — fixes bug #11.
+  - Added automatic pruning of expired entries once the tracked-IP dictionary
+    passes 1000 entries — fixes bug #12.
+  - Rewrote _parse_body() to discard any JSON value that isn't a plain
+    string/number/boolean/null, so lists and nested objects can no longer
+    sneak into a text field — fixes bug #9.
+  - Rewrote _errors_to_message() to prefix every error with the human-
+    readable field label (e.g. "Email Address: ...") — fixes bug #13.
+  - Formatted donation amounts with Python's ":,.2f" format spec (e.g.
+    f"${pledge.amount:,.2f}") so "1e2" renders as "$100.00" and large gifts
+    get thousands separators — fixes bug #14.
+  - events_view now reads the calendar URL from a new Django setting
+    (settings.TEMPLE_CALENDAR_EMBED_SRC) instead of a hardcoded string —
+    groundwork for fixing bug #15.
+  - Removed two unused Form objects that were built and passed into template
+    context but never actually used by the templates (dead code cleanup).
+
+--- core/forms.py (full rewrite) ---
+  - RentalForm now inherits from HoneypotMixin (the same class MembershipForm
+    and DonationForm already used) — fixes bug #2.
+  - Added clean_event_date() to RentalForm, which rejects any date earlier
+    than today (using django.utils.timezone.localdate()) — fixes bug #3.
+  - Added double-booking / overlap detection inside RentalForm.clean(): it
+    builds a database query for existing rental requests that share any of
+    the newly-requested facilities, on the same date, where the time ranges
+    overlap (time_from < new_end AND time_to > new_start), and rejects the
+    submission with a clear message if a clash is found — fixes bug #4.
+    (Back-to-back bookings like 10-2 then 2-5 are still allowed, since 2 is
+    not strictly less than 2.)
+  - Added a shared _validate_phone() helper (used by both RentalForm and
+    MembershipForm) that strips non-digit characters and requires between 7
+    and 15 digits remain, rejecting garbage like "abc".
+
+--- core/admin.py (full rewrite) ---
+  - Added a new base class ReadOnlySubmissionAdmin with
+    has_add_permission() returning False, and made all three admin classes
+    inherit from it — fixes bugs #6, #7, and #8 at once (the "Add" button and
+    URL are now blocked entirely, returning 403 instead of crashing or
+    creating blank rows).
+  - Added "facilities_display" to the rentals list view so staff can see
+    which specific rooms were requested without opening each record.
+
+--- core/models.py (small edit) ---
+  - Added a `.short_description = "Facilities"` label to the existing
+    facilities_display() method so it shows a friendly column header in the
+    admin (this method already existed but was previously unused/dead code).
+
+--- templehr/settings.py (small edit) ---
+  - Added a new setting, TEMPLE_CALENDAR_EMBED_SRC, holding the Google
+    Calendar embed URL as a single named value instead of it being buried
+    directly in the HTML template — first half of fixing bug #15.
+
+--- core/templates/core/events.html (small edit) ---
+  - Changed the iframe's src from the hardcoded URL to {{ calendar_src }},
+    which the view now supplies from the new setting — second half of fixing
+    bug #15. (The setting still currently points at the same personal Gmail
+    address — see "STILL NEEDS A HUMAN" section below.)
+
+--- core/templates/core/rentals.html (small edits) ---
+  - Added the hidden honeypot <input type="text" name="website" ...> field
+    to the form HTML, matching what donate.html and membership.html already
+    had — fixes bug #2 (template half).
+  - Updated the page's JavaScript payload builder to include
+    website: data.get('website') || '' in the object it sends to the server,
+    so the honeypot value actually reaches the backend.
+
+--- core/templates/core/donate.html (small edit) ---
+  - Added a 'reset' event listener on the donate form. When form.reset() runs
+    after a successful submission, it un-checks the "Give anonymously" box
+    but does NOT fire a 'change' event, so the Full Name field's .disabled
+    property was never being reset. The new listener manually re-syncs
+    fullNameField.disabled to match the (now unchecked) checkbox state —
+    fixes bug #16 (the one found by reading the code, not by a test).
+
+--- core/tests.py (small edit) ---
+  - Renamed and rewrote test_home_only_links_membership_and_donate_to_backend
+    to test_home_links_all_backend_routes, updating its assertions to also
+    check for /events/ and /rentals/ links, since those are real backend
+    routes too (the old test's name and docstring were stale/incorrect).
+
+
+-------------------------------------------------------------------------------
+PART 7 — REWRITING THE TORTURE SUITE TO ASSERT THE FIXED BEHAVIOR
+-------------------------------------------------------------------------------
+
+File core/tests_torture.py was rewritten (not deleted). Every "BUG PROBE"
+test that used to fail was changed to assert the CORRECT/fixed behavior, and
+several new tests were added to cover the new logic directly, e.g.:
+
+  - test_double_booking_same_slot_rejected  (still there, should now PASS)
+  - test_overlapping_booking_rejected       (new)
+  - test_adjacent_time_slot_allowed         (new — proves back-to-back
+                                              bookings still work)
+  - test_different_facility_same_slot_allowed (new — proves two different
+                                              rooms can be booked at the same
+                                              time without conflict)
+  - test_amount_scientific_notation_formats_cleanly (rewritten to expect
+    "$100.00" and confirm "1E+2" no longer appears)
+  - test_calendar_src_comes_from_settings   (new — uses Django's
+    @override_settings to swap in a fake calendar URL and confirms the page
+    uses it, and confirms the real Gmail address is no longer hardcoded
+    anywhere in the template)
+  - test_admin_add_is_disabled              (rewritten — now expects 403 on
+    both GET and POST to every model's /add/ URL, and confirms zero records
+    exist afterward)
+  - test_head_requests_allowed_on_form_pages (rewritten — now expects 200
+    instead of 405)
+  - test_utf16_body_parsed_fine              (renamed/rewritten — this was
+    never actually a bug; Python's json.loads() auto-detects UTF-16 encoding,
+    so this documents a pleasant surprise rather than a defect)
+  - test_stale_entries_pruned_when_dict_grows (new — directly tests the rate
+    limiter's cleanup logic by pre-filling its internal dictionary past the
+    1000-entry threshold and confirming a single request triggers a prune)
+
+The file's top comment was also updated to reflect that it's no longer a list
+of known bugs, but a permanent regression suite.
+
+
+-------------------------------------------------------------------------------
+PART 8 — VERIFYING THE FIXES
+-------------------------------------------------------------------------------
+
+Command:
+    python manage.py test 2>&1
+
+What it did:
+    Ran Django's test runner with NO specific test module named, which means
+    it auto-discovers and runs every test in every file under core/ that
+    starts with "test" — this now includes both core/tests.py (the original
+    suite) and core/tests_torture.py (the new one) together in a single run.
+
+Result:
+    113 tests, all passed ("OK") — 44 from the original suite plus 69 in the
+    rewritten torture suite.
+
+
+-------------------------------------------------------------------------------
+PART 9 — A SECOND LIVE SMOKE TEST, THIS TIME AFTER THE FIXES
+-------------------------------------------------------------------------------
+
+Command:
+    python manage.py runserver 127.0.0.1:8732 --noreload
+    (background)
+
+Command (PowerShell), which in one script:
+  1. Fetched /rentals/ and confirmed the honeypot field's HTML is present.
+  2. Fetched /events/ and confirmed the calendar iframe URL still resolves
+     correctly now that it comes from the settings value.
+  3. Sent a real HTTP HEAD request to /donate/ and confirmed it returns 200
+     (previously would have been 405).
+  4. Repeated the full CSRF-token-scrape-then-POST flow from Part 5, this
+     time submitting a donation with amount "1e2", and confirmed the live
+     JSON response read "$100.00" with no "1E+2" anywhere.
+
+Result: all four checks passed against the real running server, not just the
+Django test client.
+
+Cleanup commands:
+    python manage.py shell -c "from core.models import DonationPledge; print(DonationPledge.objects.filter(email='smoke2@example.com').delete())"
+        -> deleted the second smoke-test donation record.
+
+    TaskStop on the background server process
+        -> shut down the port-8732 dev server.
+
+
+-------------------------------------------------------------------------------
+PART 10 — DOCUMENTATION UPDATE
+-------------------------------------------------------------------------------
+
+File README.md was rewritten to:
+  - Correctly list Membership, Donate, AND Facility Rentals as backend-wired
+    forms (it previously only mentioned Membership and Donate, and described
+    an Events feature — a staff-editable calendar with its own Event model —
+    that does not exist anywhere in this codebase).
+  - Explain that the admin panel is now "review-only": every submission
+    field is read-only and the Add button is disabled everywhere, so staff
+    can look at and delete entries but never accidentally create fake ones.
+  - Explain the TEMPLE_CALENDAR_EMBED_SRC setting and spell out, in plain
+    language, the one manual step a human still needs to do (see next
+    section).
+  - List the current spam/abuse protections (honeypot, per-IP-per-form rate
+    limiting, CSRF) and rental-specific protections (no past dates, no
+    overlapping bookings).
+  - Correct the test count from a fictional "79 tests" to the real 113, and
+    explain what core/tests.py vs core/tests_torture.py each cover.
+  - Add a short pre-deploy checklist (DEBUG, SECRET_KEY, ALLOWED_HOSTS,
+    HTTPS) pointing at "python manage.py check --deploy" for details.
+
+
+===============================================================================
+STILL NEEDS A HUMAN — nothing further to automate, these require a decision
+or an external account that only you control
+===============================================================================
+
+1. THE CALENDAR STILL POINTS AT A PERSONAL GMAIL ADDRESS.
+   File: templehr/settings.py, setting TEMPLE_CALENDAR_EMBED_SRC
+   The code fix (moving the URL into one named setting) is done, but the
+   actual embed URL was left pointing at the same personal account, because
+   swapping it requires an account decision only you can make. To finish:
+     a. Create (or choose) a Google account that belongs to the temple, not
+        a personal person.
+     b. In that account's Google Calendar, go to Settings > Access
+        permissions for that calendar, and enable "Make available to
+        public."
+     c. Copy the new "Embed code" URL Google gives you.
+     d. Paste it as the value of TEMPLE_CALENDAR_EMBED_SRC in
+        templehr/settings.py, replacing the current one.
+
+2. PRE-PUBLISH CHECKLIST (discussed earlier in this session, not yet acted
+   on — these are environment/hosting decisions, not code bugs):
+     - Set DEBUG = False for the live site.
+     - Generate a new random SECRET_KEY and load it from an environment
+       variable instead of committing it in settings.py.
+     - Update ALLOWED_HOSTS to your real domain name(s).
+     - Turn on SECURE_SSL_REDIRECT, SESSION_COOKIE_SECURE, and
+       CSRF_COOKIE_SECURE once the site is served over HTTPS.
+     - Decide on a hosting provider and a way to serve static files in
+       production (e.g. whitenoise, or your host's static file handling) —
+       "python manage.py runserver" is not meant for production use.
+     - Set up scheduled backups of db.sqlite3 (or migrate to Postgres if you
+       expect meaningful traffic).
+
+===============================================================================
+END OF LOG
+===============================================================================

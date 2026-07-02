@@ -1,0 +1,72 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>{% block title %}Hindu Temple of Hampton Roads{% endblock %}</title>
+<meta name="description" content="{% block description %}Hindu Temple of Hampton Roads — a 24,000 sq. ft. temple complex on 10 acres of waterfront land in Chesapeake, VA, serving approximately 500 families.{% endblock %}" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'css/style.css' %}" />
+</head>
+<body>
+
+<nav class="navbar{% block navbar_class %}{% endblock %}">
+  <div class="container">
+    <a href="{% url 'home' %}" class="brand">
+      <span class="brand-mark">
+        <img src="{% static 'img/hindu-temple-circle-logo.jpg' %}" alt="Hindu Temple of Hampton Roads seal" />
+      </span>
+      Hindu Temple<span style="opacity:.7; font-weight:500">of Hampton Roads</span>
+    </a>
+    <div class="nav-links">
+      <a href="{% url 'home' %}#about">About</a>
+      <a href="{% url 'home' %}#programs">Programs</a>
+      <a href="{% url 'events' %}">Events</a>
+      <a href="{% url 'home' %}#visit">Visit &amp; Hours</a>
+      <a href="{% url 'home' %}#contact">Contact</a>
+      <a href="{% url 'rentals' %}">Rentals</a>
+    </div>
+    <div class="nav-cta">
+      <a href="{% url 'membership' %}" class="btn btn-outline">Membership</a>
+      <a href="{% url 'donate' %}" class="btn btn-primary">Donate</a>
+      <button class="nav-toggle" aria-label="Open menu">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<div class="mobile-drawer">
+  <button class="close-drawer" aria-label="Close menu">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+  </button>
+  <a href="{% url 'home' %}#about">About</a>
+  <a href="{% url 'home' %}#programs">Programs</a>
+  <a href="{% url 'events' %}">Events</a>
+  <a href="{% url 'home' %}#visit">Visit &amp; Hours</a>
+  <a href="{% url 'home' %}#contact">Contact</a>
+  <a href="{% url 'rentals' %}">Rentals</a>
+  <a href="{% url 'membership' %}">Membership</a>
+  <a href="{% url 'donate' %}">Donate</a>
+</div>
+
+{% block content %}{% endblock %}
+
+<footer>
+  <div class="container">
+    {% block footer_content %}
+    <div class="footer-bottom" style="border-top:none; padding-top:0;">
+      <span>&copy; 2026 Hindu Temple of Hampton Roads. All rights reserved.</span>
+      <span>217 Sampson Creek Road, Chesapeake, VA 23322 &middot; 757-382-7777</span>
+    </div>
+    {% endblock %}
+  </div>
+</footer>
+
+<script src="{% static 'js/main.js' %}"></script>
+{% block extra_scripts %}{% endblock %}
+</body>
+</html>

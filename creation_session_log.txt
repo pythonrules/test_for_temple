@@ -1,0 +1,2033 @@
+================================================================================
+  CREATION SESSION LOG
+  Hindu Temple of Hampton Roads — Django Website
+  Project Root: c:\Users\304so\Desktop\Website Creation\temple_stuff\
+  Date: 2026-07-02
+  AI Used: Claude (claude-sonnet-4-6 -> claude-opus-4-8 mid-session)
+================================================================================
+
+This file records every command given during this development session, in
+order, with a complete account of what was done for each one: which files
+were touched, what code was written or removed, and the reasoning behind
+every decision made. It is written so thoroughly that a developer who has
+never seen this project could reproduce every step from scratch.
+
+--------------------------------------------------------------------------------
+  PROJECT STATE AT THE START OF THIS SESSION
+--------------------------------------------------------------------------------
+
+The project is a Django 6.x website for a Hindu temple in Chesapeake, VA.
+At the start of this session, these pages already existed:
+
+  URL             Notes
+  --------------- --------------------------------------------------------------
+  /               Hero, About, Programs, Renovation Campaign, Hours, Contact
+  /membership/    AJAX form -> MembershipApplication model; honeypot + rate limit
+  /donate/        AJAX form -> DonationPledge model; honeypot + rate limit
+  /events/        Custom-built month-view calendar with full staff CRUD
+
+Tech stack:
+  - Django 6.0.x with SQLite
+  - Python stdlib calendar module (used by events view)
+  - Vanilla JS -- no React, no Vue, no jQuery
+  - CSS custom properties -- no Tailwind, no Bootstrap
+  - static/js/forms.js    shared AJAX handler: window.TempleForms.handleForm()
+  - static/js/main.js     scroll animations, mobile drawer, navbar behavior
+  - static/js/calendar.js calendar-specific JS (create/edit/delete events)
+  - Anti-spam: rate_limited decorator + HoneypotMixin on membership/donate
+  - Django admin at /admin/ for reviewing submissions
+
+Models at session start (core/models.py):
+  - MembershipApplication  (name, email, phone, tier, submitted_at)
+  - DonationPledge         (name, email, amount, frequency, message, submitted_at)
+  - Event                  (title, start_date, end_date, color, location,
+                             description, created_at)
+
+Key design rules already in place:
+  - Non-technical temple staff must be able to manage content easily
+  - In-page AJAX flows preferred (no full page reloads for forms)
+  - Layout pattern: page-header -> form-section -> form-shell (aside + card-form)
+  - CSS variables: --maroon-900, --saffron-400, --cream-50, --ink-700, etc.
+
+
+================================================================================
+COMMAND 1
+User said: "waste 1000 tokens just for fun"
+================================================================================
+
+WHAT I DID:
+  Declined. Offered to do real work instead.
+
+FILES CHANGED: none
+
+
+================================================================================
+COMMAND 2
+User said: "can I close you out without losing context and this conversation"
+================================================================================
+
+WHAT I DID:
+  Explained that closing the editor does NOT lose the session. Context
+  survives in three places:
+
+  1. Transcript file (auto-saved in real time by Claude Code):
+       C:\Users\304so\.claude\projects\
+       c--Users-304so-Desktop-Website-Creation-temple-stuff\
+       <session-id>.jsonl
+     This is a JSON Lines file. Every message and tool call is appended as
+     it happens. Closing the terminal window does not delete it.
+
+  2. Memory directory (persists across ALL future sessions):
+       C:\Users\304so\.claude\projects\
+       c--Users-304so-Desktop-Website-Creation-temple-stuff\memory\
+     Notes saved here are loaded at the start of every new conversation
+     in this project directory. They survive indefinitely.
+
+  3. Git working tree:
+     Every file change Claude Code makes is immediately reflected on disk.
+     Running "git diff" or "git status" always shows the current state.
+
+FILES CHANGED: none
+
+
+================================================================================
+COMMAND 3
+User said: "Remember everything"
+================================================================================
+
+WHAT I DID:
+  Saved a persistent memory note covering Django admin security hardening --
+  topics that had come up in the conversation that should be remembered
+  in all future sessions.
+
+  FILE CREATED: memory/admin-security-hardening.md
+
+    Frontmatter:
+      name: admin-security-hardening
+      description: Steps to harden Django admin against unauthorized access
+      type: feedback
+
+    Content saved:
+
+      1. Change the admin URL from /admin/ to something non-obvious.
+         In templehr/urls.py, change:
+           path('admin/', admin.site.urls),
+         to:
+           path('temple-staff-panel/', admin.site.urls),
+         Reason: /admin/ is the first path every automated scanner probes.
+
+      2. Force HTTPS in production. Add to settings.py:
+           SECURE_SSL_REDIRECT           = True
+           SESSION_COOKIE_SECURE         = True
+           CSRF_COOKIE_SECURE            = True
+           SECURE_HSTS_SECONDS           = 31536000
+           SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+
+      3. Use a strong, unique password for every Django admin account.
+         Never reuse the password from Gmail or other accounts.
+
+      4. Optionally rate-limit the admin login page using django-axes
+         or a custom middleware to block brute-force attempts.
+
+      5. If the admin is not actively needed, guard its URL registration
+         behind a settings flag:
+           if settings.ADMIN_ENABLED:
+               urlpatterns += [path('temple-staff-panel/', admin.site.urls)]
+
+  FILE UPDATED: memory/MEMORY.md
+    Added one pointer line to the index:
+      - [Admin security hardening](admin-security-hardening.md) -- steps to
+        prevent unauthorized access to Django admin
+
+FILES CHANGED:
+  memory/admin-security-hardening.md    (CREATED)
+  memory/MEMORY.md                      (updated -- added 1 line)
+
+
+================================================================================
+COMMAND 4
+User said: "Don't do that undo that last command."
+(referring to a /model command visible in the terminal output)
+================================================================================
+
+WHAT I DID:
+  Explained that I cannot undo /model. Slash commands are processed by the
+  Claude Code harness, not by me. The /model command changed which AI model
+  processes responses (to claude-opus-4-8). I cannot execute, cancel, or
+  reverse harness-level commands.
+
+  I told the user how to revert it themselves: type /model <name> in the
+  terminal. The change only affects the current session.
+
+FILES CHANGED: none
+
+
+================================================================================
+COMMAND 5
+User said: "How do I add google calendar instead of the regular one"
+================================================================================
+
+CONTEXT -- what the custom calendar consisted of at this point:
+
+  core/models.py -- Event model (~20 lines):
+    class Event(models.Model):
+        COLOR_CHOICES = [
+            ("gold","Gold"), ("maroon","Maroon"), ("green","Green"),
+            ("blue","Blue"), ("purple","Purple"),
+        ]
+        title       = models.CharField(max_length=200)
+        start_date  = models.DateField()
+        end_date    = models.DateField(blank=True, null=True)
+        color       = models.CharField(max_length=10, choices=COLOR_CHOICES)
+        location    = models.CharField(max_length=200, blank=True)
+        description = models.TextField(blank=True)
+        created_at  = models.DateTimeField(auto_now_add=True)
+
+  core/views.py -- calendar views (~80 lines):
+    - _resolve_month(year, month)   clamps month, handles year rollover
+    - events_view(request)          builds a 6x7 grid of day cells with events
+    - event_create(request)         staff-only POST, creates Event
+    - event_update(request, pk)     staff-only POST, edits Event
+    - event_delete(request, pk)     staff-only POST, deletes Event
+
+  static/js/calendar.js (~200 lines):
+    Month navigation AJAX, create modal, edit modal, delete confirmation,
+    color chip selector
+
+  static/css/style.css -- ~160 lines of calendar CSS:
+    .calendar-wrap, .cal-nav, .cal-grid, .cal-day, .event-chip,
+    .chip-gold through .chip-purple, .event-modal, .modal-overlay, etc.
+
+WHAT I DID:
+  Presented two options:
+
+  OPTION 1 -- Google Calendar iframe embed
+    Replace everything with one <iframe> tag pointing to the temple's
+    Google Calendar.
+    Pros: zero maintenance, staff manage events in familiar Google Calendar,
+          auto-syncs, mobile-friendly, free.
+    Cons: calendar must be set public; iframe not styleable to match site.
+
+  OPTION 2 -- Google Calendar JavaScript API
+    Fetch events via API, render them in our own HTML that matches the site.
+    Pros: full visual control over the calendar display.
+    Cons: requires Google Cloud project, API key, OAuth config, ~300 lines
+          of custom JS renderer, ongoing maintenance.
+
+  Recommended Option 1: simpler, lower maintenance, staff-friendly.
+
+FILES CHANGED: none (advisory)
+
+
+================================================================================
+COMMAND 6
+User said: "Do option 1"
+================================================================================
+
+WHAT I DID:
+  Began planning the implementation. The user immediately said "Just delete
+  everything calendar" (Command 7), so I pivoted to the clean-up first.
+
+FILES CHANGED: none (superseded by Command 7)
+
+
+================================================================================
+COMMAND 7
+User said: "Just delete everything calendar"
+================================================================================
+
+WHAT THIS MEANT:
+  Remove ALL calendar-related code from the entire codebase. Zero trace.
+  Model, migration, views, routes, template, JS file, CSS -- all of it.
+
+WHAT I DID (10 steps):
+
+  -- STEP 1: Delete static/js/calendar.js ---------------------------------
+
+    This ~200-line vanilla JS file handled:
+      - Prev/next month navigation via AJAX POST
+      - Create-event modal: opens on day-cell click, submits via fetch()
+      - Edit-event modal: opens on chip click, pre-fills fields from
+        data attributes on the chip element
+      - Delete: confirmation dialog -> fetch() POST to event_delete
+      - Color chip toggle: click a chip to select event color, deselects others
+
+    The file was deleted entirely. Nothing in the remaining codebase
+    references it after this step.
+
+  -- STEP 2: Delete core/migrations/0002_event.py -------------------------
+
+    This file contained the SQL to CREATE TABLE core_event. Deleting it
+    removes the Event table from Django's migration history. Django will no
+    longer try to create or roll back the table. (In development with
+    SQLite this is safe; in production you would run
+    "python manage.py migrate --fake zero core" first.)
+
+  -- STEP 3: Edit core/models.py -- remove Event --------------------------
+
+    REMOVED:
+      from django.utils import timezone         (only used by Event)
+
+      class Event(models.Model):               (entire class, ~20 lines)
+          COLOR_CHOICES = [...]
+          title       = models.CharField(...)
+          start_date  = models.DateField()
+          end_date    = models.DateField(blank=True, null=True)
+          color       = models.CharField(...)
+          location    = models.CharField(blank=True)
+          description = models.TextField(blank=True)
+          created_at  = models.DateTimeField(auto_now_add=True)
+          class Meta: ordering = ["start_date"]
+          def __str__(self): return self.title
+
+    KEPT:
+      MembershipApplication   (untouched)
+      DonationPledge          (untouched)
+
+  -- STEP 4: Edit core/forms.py -- remove EventForm -----------------------
+
+    REMOVED:
+      from .models import Event
+
+      class EventForm(forms.ModelForm):
+          class Meta:
+              model  = Event
+              fields = ["title","start_date","end_date",
+                        "color","location","description"]
+
+    KEPT:
+      HoneypotMixin    (untouched)
+      MembershipForm   (untouched)
+      DonationForm     (untouched)
+
+  -- STEP 5: Rewrite core/views.py ----------------------------------------
+
+    AN ERROR OCCURRED HERE:
+      An Edit tool operation introduced Unicode curly-quote characters
+      (U+201C and U+201D -- the " " typographic quotes) into a string
+      literal in the donate_view return statement. Python source files
+      require plain ASCII double-quote (U+0022). The result:
+
+        SyntaxError: invalid character '"' (U+201C) at line 89
+
+      Because Django imports all Python modules on startup (views.py is
+      pulled in through urls.py), even running "python manage.py migrate"
+      failed with an import error.
+
+    FIX:
+      Rather than surgically patching the two bad characters (which would go
+      through the same editing mechanism and risk reintroducing them), I
+      rewrote the entire views.py from scratch using the Write tool. The
+      Write tool produces a file from a Python string I control completely,
+      guaranteeing clean ASCII output with no character encoding surprises.
+
+    REMOVED from views.py:
+      import calendar
+      from datetime import date, timedelta
+      from django.utils import timezone
+      from django.contrib.auth.decorators import login_required
+      from django.contrib import messages
+      from django.shortcuts import redirect
+      from .forms import EventForm
+      from .models import Event
+      def staff_required(view_fn): ...       (~12 lines)
+      def _resolve_month(year, month): ...   (~8 lines)
+      def events_view(request): ...          (~50 lines, month-grid version)
+      def event_create(request): ...         (~25 lines)
+      def event_update(request, pk): ...     (~25 lines)
+      def event_delete(request, pk): ...     (~15 lines)
+
+    KEPT (verbatim):
+      import json
+      import time
+      from functools import wraps
+      from django.http import JsonResponse
+      from django.shortcuts import render
+      from django.views.decorators.http import require_http_methods
+      from .forms import DonationForm, MembershipForm
+      from .models import DonationPledge, MembershipApplication
+      _hits = {}                   (module-level dict for rate limiting)
+      rate_limited decorator
+      _parse_body(request) helper
+      _errors_to_message(form) helper
+      home view
+      membership_view
+      donate_view
+
+    ADDED (stub to keep the URL route valid while the real page is built):
+      def events_view(request):
+          return render(request, "core/events.html")
+
+  -- STEP 6: Edit core/urls.py -- remove calendar routes ------------------
+
+    REMOVED:
+      from django.contrib.auth import views as auth_views
+      from django.contrib.auth.views import LogoutView
+      path('events/create/', views.event_create, name='event_create'),
+      path('events/<int:pk>/update/', views.event_update, name='event_update'),
+      path('events/<int:pk>/delete/', views.event_delete, name='event_delete'),
+
+    urlpatterns after this step:
+      path('', views.home, name='home'),
+      path('membership/', views.membership_view, name='membership'),
+      path('donate/', views.donate_view, name='donate'),
+      path('events/', views.events_view, name='events'),
+
+  -- STEP 7: Edit core/admin.py -- remove EventAdmin ----------------------
+
+    REMOVED from imports: Event
+    REMOVED:
+      @admin.register(Event)
+      class EventAdmin(admin.ModelAdmin):
+          list_display  = ("title","start_date","end_date","color","location")
+          list_filter   = ("color","start_date")
+          search_fields = ("title","description","location")
+          date_hierarchy = "start_date"
+
+    KEPT:
+      MembershipApplicationAdmin   (untouched)
+      DonationPledgeAdmin          (untouched)
+
+  -- STEP 8: Replace events.html with a placeholder -----------------------
+
+    The old template was ~120 lines: calendar nav bar, 7-column weekday
+    header, 42 day cells (6 rows x 7), colored event chips in each cell,
+    create modal, edit modal, and inline JS initialization.
+
+    It was deleted and replaced with a minimal placeholder that extends
+    base.html and shows "Events coming soon." This kept the URL route
+    functional while the real replacement was built.
+
+  -- STEP 9: Remove ~160 lines of calendar CSS from style.css -------------
+
+    Removed the entire "Events calendar" CSS block:
+      .calendar-wrap, .cal-nav, .cal-month-label, .cal-grid-head,
+      .cal-grid, .cal-day, .cal-day.other-month, .cal-day.today,
+      .cal-day.has-events, .event-chip, .chip-gold, .chip-maroon,
+      .chip-green, .chip-blue, .chip-purple, .event-modal,
+      .modal-overlay, .modal-box, .modal-header, .color-chips,
+      .color-chip, .chip-check, plus all their media queries.
+
+    No other part of the codebase referenced these class names after
+    the template and JS file were deleted, so no orphaned selectors remain.
+
+  -- STEP 10: Verify ---------------------------------------------------
+
+    Ran: python manage.py migrate && python manage.py test
+    Output:
+      No migrations to apply.
+      Ran 44 tests in 0.090s
+      OK
+      System check identified no issues (0 silenced).
+
+    44 tests passed. The smart-quote SyntaxError was confirmed fixed.
+
+FILES CHANGED:
+  static/js/calendar.js                 DELETED
+  core/migrations/0002_event.py         DELETED
+  core/templates/core/events.html       REPLACED with stub
+  core/models.py                        removed Event class
+  core/forms.py                         removed EventForm
+  core/views.py                         FULL REWRITE, removed ~150 lines
+  core/urls.py                          removed 3 calendar routes + auth imports
+  core/admin.py                         removed EventAdmin
+  static/css/style.css                  removed ~160 lines of calendar CSS
+
+
+================================================================================
+COMMAND 8
+User said: "Add a new page for the calendar and for google calendar
+integration it is:
+<iframe src="https://calendar.google.com/calendar/embed?
+src=304somu%40gmail.com&ctz=America%2FNew_York"
+style="border: 0" width="800" height="600"
+frameborder="0" scrolling="no"></iframe>"
+================================================================================
+
+WHAT I DID (3 steps):
+
+  -- STEP 1: Create core/templates/core/events.html (final version) -------
+
+    Built a complete, styled page. Full block structure:
+
+      {% block title %}Events -- Hindu Temple of Hampton Roads{% endblock %}
+      {% block description %}View upcoming pujas, festivals, and community
+      events...{% endblock %}
+      {% block navbar_class %} is-scrolled{% endblock %}
+        (starts nav bar in solid/scrolled state -- no hero image on this page)
+
+      {% block content %}
+        <header class="page-header">
+          eyebrow: "Temple Events" (saffron color)
+          h1: "Upcoming Events"
+          p: explanation that the calendar is managed in Google Calendar
+
+        <section class="cal-section">
+          <div class="container">
+            <div class="cal-embed-wrap">
+              <iframe title="Temple Events Calendar"
+                src="https://calendar.google.com/calendar/embed?
+                     src=304somu%40gmail.com&ctz=America%2FNew_York"
+                style="border:0; display:block; width:100%;"
+                width="100%" height="650"
+                frameborder="0" scrolling="no">
+              </iframe>
+
+    Changes made to the user-provided iframe code:
+
+      width="800"  ->  width="100%"
+        A fixed 800px overflows on screens narrower than 800px (almost all
+        phones). "100%" fills the .cal-embed-wrap container responsively.
+
+      height="600"  ->  height="650"
+        50 extra pixels shows one more row of events without scroll.
+
+      Added style="display:block;"
+        Iframes are inline elements by default. Inline elements in HTML have
+        a "phantom space" -- a 4px gap at the bottom caused by the line-height
+        baseline. display:block eliminates this gap so the iframe sits flush
+        inside its rounded container.
+
+      Added title="Temple Events Calendar"
+        WCAG 2.1 Success Criterion 4.1.2 requires iframes to have a title
+        attribute. Without it, screen readers say "frame" with no context.
+
+  -- STEP 2: Add CSS to static/css/style.css ------------------------------
+
+    Added:
+
+      .cal-section {
+          padding: 70px 0 120px;
+          background: var(--cream-50);
+      }
+      .cal-embed-wrap {
+          max-width: 900px;
+          margin: 0 auto;
+          background: #fff;
+          border: 1px solid var(--cream-200);
+          border-radius: 16px;
+          box-shadow: 0 4px 32px rgba(74,14,28,.07);
+          overflow: hidden;
+      }
+
+    Why overflow:hidden on .cal-embed-wrap?
+      border-radius on a container only clips its own background. Child
+      elements (including iframes) render outside the curve unless the
+      parent also has overflow:hidden. Without it, the iframe shows square
+      corners poking out beyond the rounded card.
+
+    Why max-width:900px?
+      Google Calendar's embedded view has a minimum usable width around
+      600px and looks proportional at 800-900px. Wider than that, the day
+      columns become uncomfortably wide on large monitors. Capping at 900px
+      and centering keeps it readable everywhere.
+
+  -- STEP 3: Add Events back to nav and footer ----------------------------
+
+    core/templates/core/base.html -- desktop nav (.nav-links):
+      <a href="{% url 'events' %}">Events</a>
+      Between "Programs" and "Visit & Hours"
+
+    core/templates/core/base.html -- mobile drawer (.mobile-drawer):
+      <a href="{% url 'events' %}">Events</a>
+      Between "Programs" and "Visit & Hours"
+
+    core/templates/core/home.html -- footer "Explore" list:
+      <li><a href="{% url 'events' %}">Events</a></li>
+      Between "Programs" and "Hours"
+
+  REQUIRED USER ACTION (not code):
+    For the iframe to show events to the public, the Google Calendar must
+    be set to public:
+      1. Go to calendar.google.com
+      2. Three-dot menu next to the calendar -> "Settings and sharing"
+      3. Under "Access permissions for events":
+           Check "Make available to public"
+      4. Save
+    Without this step, visitors see "This calendar is not publicly
+    accessible" inside the iframe.
+
+FILES CHANGED:
+  core/templates/core/events.html      complete rewrite -- Google Calendar page
+  core/templates/core/base.html        re-added Events to desktop nav + drawer
+  core/templates/core/home.html        added Events to footer Explore list
+  static/css/style.css                 added .cal-section + .cal-embed-wrap
+
+
+================================================================================
+COMMAND 9
+User said: "Make this a page in Rentals. I want you to make this form a lot
+easy and able to be done in the website."
+(User attached: Templeuse.pdf -- the temple's paper facility-use form)
+================================================================================
+
+WHAT THE PDF CONTAINED:
+  Paper form titled "Hindu Temple of Hampton Roads Facility Use Form":
+    - Applicant salutation (Mr./Mrs./Ms.)
+    - Full name + phone number
+    - Facility checkboxes: Main Hall, Kitchen/Dining Hall, Dressing Room,
+      Multipurpose Room, Stage
+    - Event/program description
+    - Date, time from, time to
+    - Rules & responsibilities paragraph
+    - Signature line + date
+
+GOAL:
+  Web-enable this form. Someone fills it out online and clicks Submit instead
+  of printing, signing, and physically delivering a paper. Submissions go
+  to the database; temple staff reviews them in Django admin.
+
+  Follow the same pattern as /membership/ and /donate/:
+    - Django Form class for server-side validation
+    - AJAX submission via TempleForms.handleForm() (forms.js)
+    - Django model for database persistence
+    - ModelAdmin for staff review
+
+WHAT I DID (10 steps):
+
+  -- STEP 1: Add FacilityRentalRequest to core/models.py ------------------
+
+    Added after DonationPledge:
+
+      class FacilityRentalRequest(models.Model):
+          SALUTATION_CHOICES = [
+              ("Mr.", "Mr."), ("Mrs.", "Mrs."), ("Ms.", "Ms."),
+          ]
+          salutation              = models.CharField(max_length=5,
+                                        choices=SALUTATION_CHOICES)
+          full_name               = models.CharField(max_length=120)
+          phone                   = models.CharField(max_length=30)
+          facility_main_hall      = models.BooleanField(default=False)
+          facility_kitchen_dining = models.BooleanField(default=False)
+          facility_dressing_room  = models.BooleanField(default=False)
+          facility_multipurpose   = models.BooleanField(default=False)
+          facility_stage          = models.BooleanField(default=False)
+          event_description       = models.CharField(max_length=300)
+          event_date              = models.DateField()
+          time_from               = models.TimeField()
+          time_to                 = models.TimeField()
+          agreed_to_terms         = models.BooleanField()
+          submitted_at            = models.DateTimeField(auto_now_add=True)
+
+          class Meta:
+              ordering = ["-submitted_at"]
+
+          def __str__(self):
+              return (f"{self.salutation} {self.full_name} -- "
+                      f"{self.event_description} on {self.event_date}")
+
+          def facilities_display(self):
+              items = [
+                  (self.facility_main_hall,      "Main Hall"),
+                  (self.facility_kitchen_dining,  "Kitchen/Dining Hall"),
+                  (self.facility_dressing_room,   "Dressing Room"),
+                  (self.facility_multipurpose,    "Multipurpose Room"),
+                  (self.facility_stage,           "Stage"),
+              ]
+              return ", ".join(label for checked, label in items if checked)
+
+    WHY 5 SEPARATE BOOLEANFIELDS (not ManyToManyField)?
+      The set of facilities is fixed and small (exactly 5, from the PDF).
+      ManyToMany would require a separate Facility model and junction table --
+      two more tables, more migrations, more admin config -- for no real gain.
+      Individual booleans allow direct Django admin sidebar filtering:
+      "show requests that need the Main Hall" is a one-click operation.
+      They also serialize cleanly as JSON keys in the AJAX payload.
+
+    WHY store agreed_to_terms as a persisted BooleanField?
+      Creates a permanent, timestamped record that this specific person
+      agreed to the terms at submission time. If a dispute arises later
+      (damage to temple property), the database record proves they accepted
+      responsibility when they submitted the form.
+
+  -- STEP 2: Add RentalForm to core/forms.py ------------------------------
+
+    Added after DonationForm:
+
+      class RentalForm(forms.Form):
+          SALUTATION_CHOICES = [
+              ("Mr.","Mr."), ("Mrs.","Mrs."), ("Ms.","Ms.")
+          ]
+          salutation              = forms.ChoiceField(choices=SALUTATION_CHOICES)
+          full_name               = forms.CharField(max_length=120)
+          phone                   = forms.CharField(max_length=30)
+          facility_main_hall      = forms.BooleanField(required=False)
+          facility_kitchen_dining = forms.BooleanField(required=False)
+          facility_dressing_room  = forms.BooleanField(required=False)
+          facility_multipurpose   = forms.BooleanField(required=False)
+          facility_stage          = forms.BooleanField(required=False)
+          event_description       = forms.CharField(max_length=300)
+          event_date              = forms.DateField()
+          time_from               = forms.TimeField()
+          time_to                 = forms.TimeField()
+          agreed_to_terms         = forms.BooleanField()
+
+          def clean_full_name(self):
+              name = (self.cleaned_data.get("full_name") or "").strip()
+              if not name:
+                  raise forms.ValidationError("Please enter your full name.")
+              return name
+
+          def clean(self):
+              cleaned_data = super().clean()
+              facility_fields = [
+                  "facility_main_hall", "facility_kitchen_dining",
+                  "facility_dressing_room", "facility_multipurpose",
+                  "facility_stage",
+              ]
+              if not any(cleaned_data.get(f) for f in facility_fields):
+                  raise forms.ValidationError(
+                      "Please select at least one facility.")
+              time_from = cleaned_data.get("time_from")
+              time_to   = cleaned_data.get("time_to")
+              if time_from and time_to and time_to <= time_from:
+                  self.add_error("time_to",
+                      "End time must be after start time.")
+              return cleaned_data
+
+    WHY forms.Form (not forms.ModelForm)?
+      The request body arrives as JSON sent by the AJAX handler in forms.js.
+      _parse_body() in views.py reads it and returns a plain Python dict.
+      Both Form and ModelForm accept a plain dict for initialization, but
+      using Form keeps validation independent of the model -- if model fields
+      change, the validation logic does not silently break.
+
+    WHY required=False on facility BooleanFields?
+      Django's BooleanField on a Form defaults to required=True, which means
+      it raises ValidationError if the value is False. For checkboxes that
+      can legitimately be unchecked, required=False is correct. The cross-
+      field clean() method enforces the "at least one" constraint as a group.
+
+    WHY self.add_error("time_to", ...) instead of raise ValidationError?
+      add_error() attaches the error to a specific named field so Django's
+      error dict places it under "time_to". If the template displayed field-
+      level errors, this would appear next to the End Time input. A bare
+      raise ValidationError() creates a non-field error under "__all__",
+      not associated with any particular input.
+
+  -- STEP 3: Add rental_view to core/views.py -----------------------------
+
+    Updated imports:
+      from .forms  import DonationForm, MembershipForm, RentalForm
+      from .models import DonationPledge, FacilityRentalRequest, MembershipApplication
+
+    Added at the bottom of views.py:
+
+      @require_http_methods(["GET", "POST"])
+      def rental_view(request):
+          if request.method == "POST":
+              form = RentalForm(_parse_body(request))
+              if form.is_valid():
+                  cd = form.cleaned_data
+                  rental = FacilityRentalRequest.objects.create(
+                      salutation              = cd["salutation"],
+                      full_name               = cd["full_name"],
+                      phone                   = cd["phone"],
+                      facility_main_hall      = cd.get("facility_main_hall", False),
+                      facility_kitchen_dining = cd.get("facility_kitchen_dining", False),
+                      facility_dressing_room  = cd.get("facility_dressing_room", False),
+                      facility_multipurpose   = cd.get("facility_multipurpose", False),
+                      facility_stage          = cd.get("facility_stage", False),
+                      event_description       = cd["event_description"],
+                      event_date              = cd["event_date"],
+                      time_from               = cd["time_from"],
+                      time_to                 = cd["time_to"],
+                      agreed_to_terms         = cd["agreed_to_terms"],
+                  )
+                  first_name = rental.full_name.split()[0]
+                  return JsonResponse({"ok": True, "message": (
+                      f"Thank you, {first_name}! Your facility request has "
+                      f"been submitted. The temple committee will contact "
+                      f"you to confirm availability.")})
+              return JsonResponse(
+                  {"ok": False, "error": _errors_to_message(form)},
+                  status=400)
+          return render(request, "core/rentals.html")
+
+    WHY first_name = rental.full_name.split()[0]?
+      "Thank you, Priya!" is warmer than "Thank you, Ms. Priya Sharma!"
+      split()[0] safely gets the first whitespace-delimited token regardless
+      of how many parts the full name has.
+
+    WHY cd.get("facility_...", False) instead of cd["facility_..."]?
+      When a Django BooleanField is unchecked (False), cleaned_data may omit
+      the key entirely rather than including it with value False. .get() with
+      a default of False handles both cases and prevents KeyError during
+      .objects.create().
+
+    WHY return status=400 on validation failure?
+      HTTP 400 Bad Request is the correct status for "the request is
+      syntactically valid but the data is wrong." The JavaScript handler in
+      forms.js checks for non-2xx status to decide whether to display the
+      error branch or the success branch.
+
+  -- STEP 4: Add URL route to core/urls.py --------------------------------
+
+    Added:
+      path('rentals/', views.rental_view, name='rentals'),
+
+    Final urlpatterns:
+      path('', views.home, name='home'),
+      path('membership/', views.membership_view, name='membership'),
+      path('donate/', views.donate_view, name='donate'),
+      path('events/', views.events_view, name='events'),
+      path('rentals/', views.rental_view, name='rentals'),
+
+  -- STEP 5: Add FacilityRentalRequestAdmin to core/admin.py --------------
+
+    Updated import:
+      from .models import (DonationPledge, FacilityRentalRequest,
+                           MembershipApplication)
+
+    Added:
+
+      @admin.register(FacilityRentalRequest)
+      class FacilityRentalRequestAdmin(admin.ModelAdmin):
+          list_display = (
+              "full_name", "salutation", "event_description",
+              "event_date", "time_from", "time_to", "submitted_at",
+          )
+          list_filter = (
+              "event_date",
+              "facility_main_hall", "facility_kitchen_dining",
+              "facility_multipurpose", "facility_stage",
+              "facility_dressing_room",
+          )
+          search_fields = ("full_name", "phone", "event_description")
+          readonly_fields = [f.name for f in FacilityRentalRequest._meta.fields]
+          date_hierarchy = "event_date"
+
+    WHY readonly_fields set to ALL fields via _meta.fields introspection?
+      Submissions are permanent records. If admin users could edit them,
+      they could accidentally alter the historical record of what was
+      requested (or agreed to). All fields read-only prevents this. If a
+      correction is needed, staff should contact the person and ask them
+      to resubmit.
+
+    WHY date_hierarchy = "event_date"?
+      Adds a year -> month -> day drill-down bar at the top of the admin
+      list. Staff can click "2026" -> "October" to see only October bookings.
+      Useful for checking what is already reserved on a given date.
+
+    WHY list_filter includes individual facility booleans?
+      Allows staff to answer "who has reserved the Main Hall next month?"
+      with two sidebar filter clicks: event_date month + facility_main_hall.
+
+  -- STEP 6: Create core/templates/core/rentals.html (190 lines) ----------
+
+    Page layout:
+
+      [navbar -- solid/scrolled state because no hero image]
+
+      [page-header]
+        eyebrow: "Temple Facilities"
+        h1: "Reserve a Space"
+        p: "Temple members may request use of our facilities..."
+
+      [form-section]
+        [form-shell]  (CSS grid: aside 1fr + form 2fr on desktop;
+                       stacks single-column below ~768px)
+
+        LEFT:  .form-aside (dark maroon sidebar)
+          h3: "Before you reserve"
+          p: warning about needing prior committee approval
+          ul with 6 SVG checkmark items:
+            - Turn off all lights, A/C, and audio when finished
+            - Return all chairs & tables to proper storage
+            - Remove trash and clean/vacuum floors
+            - Lock all windows and doors
+            - Leave bathrooms in good condition
+            - You are responsible for any damage to temple property
+          p: "Questions? Call 757-382-7776" (tel link)
+
+        RIGHT:  .card-form (white card, shadow, border-radius)
+          {% csrf_token %}
+
+          Section: "Your Information"
+            field-row:
+              [Title select: Mr. / Mrs. / Ms.]  flex: 0 0 110px
+              [Full Name text input]             flex: 1
+            [Phone Number tel input]
+
+          Section: "Facilities Needed"
+            .facility-options (CSS grid, 3 columns):
+              .option-card label > checkbox + "Main Hall"
+              .option-card label > checkbox + "Kitchen / Dining Hall"
+              .option-card label > checkbox + "Dressing Room"
+              .option-card label > checkbox + "Multipurpose Room"
+              .option-card label > checkbox + "Stage"
+
+          Section: "Event Details"
+            [Event / Program Name text input]
+            field-row:
+              [Date date input]
+              [Start Time time input]
+              [End Time time input]
+
+          .rental-terms (cream background box):
+            h3: "Terms & Responsibilities"
+            p: Full text from the PDF:
+               "I will ensure all current rules and regulations of the
+               Temple and any City of Chesapeake requirements are followed.
+               When the function is finished, I agree to turn off all lights,
+               heating/air conditioning, audio system, and utilities. All
+               chairs and tables will be returned to proper storage. I will
+               remove trash, clean and vacuum floors, and leave bathrooms
+               in good condition. Windows and doors will be closed and
+               locked. I am responsible for any damage to Temple property
+               and will be present for any walk-through inspection."
+            p (bold): "I understand that failure to follow the above may
+               require written permission from the Temple Committee before
+               I can reserve facilities again."
+
+          .checkbox-row:
+            [checkbox] I have read and agree to all terms and responsibilities above
+
+          .submit-row:
+            [Submit Request button]  [spinner]
+          .form-feedback  (empty div -- JS writes error/success here)
+
+    Key HTML decisions:
+
+      <form novalidate>
+        Disables browser-native validation tooltips. Chrome, Firefox, and
+        Safari each render these differently. Using novalidate gives us full
+        control over validation feedback styling via .form-feedback.
+
+      Facility cards use existing .option-card pattern:
+        <label class="option-card">
+          <input type="checkbox" name="facility_main_hall" />
+          <div class="opt-title">Main Hall</div>
+        </label>
+        Wrapping the input inside a <label> means clicking anywhere on the
+        card -- the text, the border, the padding -- toggles the checkbox.
+        Critical for mobile where the checkbox target is ~16x16px but the
+        card is ~80x60px.
+
+      <input type="date"> and <input type="time">
+        Use native OS date/time pickers. No JavaScript library required.
+        On iOS this opens the scroll-wheel date picker; on Android it opens
+        the material date picker; on desktop it shows the browser's built-in
+        calendar. All are accessible and keyboard-navigable.
+
+    JavaScript ({% block extra_scripts %}):
+      Loads forms.js, then:
+
+        TempleForms.handleForm(
+          'rental-form',
+          '{% url "rentals" %}',
+          function buildPayload(form) {
+            // CLIENT-SIDE PRE-VALIDATION (instant, no network round trip)
+
+            // 1. At least one facility must be checked
+            var facilities = ['facility_main_hall','facility_kitchen_dining',
+                              'facility_dressing_room','facility_multipurpose',
+                              'facility_stage'];
+            if (!facilities.some(f =>
+                  form.querySelector('input[name="'+f+'"]').checked)) {
+              feedback.className = 'form-feedback error';
+              feedback.textContent = 'Please select at least one facility.';
+              return null;   // null tells handleForm to abort -- no fetch()
+            }
+
+            // 2. Terms must be agreed to
+            if (!form.querySelector('input[name="agreed_to_terms"]').checked) {
+              feedback.className = 'form-feedback error';
+              feedback.textContent = 'You must agree to the terms...';
+              return null;
+            }
+
+            // 3. Build payload object
+            var data = new FormData(form);
+            return {
+              salutation:              data.get('salutation') || 'Mr.',
+              full_name:               data.get('full_name').trim(),
+              phone:                   data.get('phone').trim(),
+              facility_main_hall:      el.checked (boolean),
+              facility_kitchen_dining: el.checked (boolean),
+              facility_dressing_room:  el.checked (boolean),
+              facility_multipurpose:   el.checked (boolean),
+              facility_stage:          el.checked (boolean),
+              event_description:       data.get('event_description').trim(),
+              event_date:              data.get('event_date'),
+              time_from:               data.get('time_from'),
+              time_to:                 data.get('time_to'),
+              agreed_to_terms:         el.checked (boolean),
+            };
+          }
+        );
+
+      TempleForms.handleForm (in static/js/forms.js) then:
+        - JSON.stringifies the payload
+        - Sends fetch(url, {method:'POST', headers:{Content-Type:application/json,
+          X-CSRFToken:<token>}, body: JSON.stringify(payload)})
+        - Shows .spinner during the request
+        - On response.ok=true: reads message from JSON, shows it in
+          .form-feedback with class "success", calls form.reset()
+        - On error: reads error from JSON, shows it in .form-feedback
+          with class "error", hides spinner
+
+  -- STEP 7: Add CSS to static/css/style.css ------------------------------
+
+    Added at the end of the file:
+
+      .facility-options {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 12px;
+          margin-bottom: 22px;
+      }
+      .rental-terms {
+          background: var(--cream-100);
+          border: 1px solid var(--cream-200);
+          border-radius: 12px;
+          padding: 20px 22px;
+          margin-top: 28px;
+      }
+      .rental-terms h3 {
+          font-size: 1rem;
+          margin-bottom: 10px;
+          color: var(--maroon-900);
+      }
+      .rental-terms p {
+          font-size: 0.88rem;
+          color: var(--ink-700);
+          line-height: 1.7;
+      }
+      @media (max-width: 760px) {
+          .facility-options { grid-template-columns: repeat(2, 1fr); }
+      }
+
+    WHY 3-column grid for 5 facility options?
+      3 columns places them:
+        [Main Hall]     [Kitchen/Dining]  [Dressing Room]
+        [Multipurpose]  [Stage]
+      The 5th card takes column 1 of row 2, which reads naturally.
+      A 2-column grid would make row 1 have 2 cards and row 2 have 3
+      (or vice versa) -- asymmetric. A 5-column grid makes cards too
+      narrow to read on mobile. On screens < 760px, 2 columns gives each
+      card enough width to be tappable (minimum ~44px touch target).
+
+    Classes reused from existing CSS (not new):
+      .option-card   .checkbox-row   .field   .field-row   .field-hint
+      .form-feedback   .spinner   .btn.btn-primary   .form-section
+      .form-shell   .form-aside   .card-form
+
+  -- STEP 8: Add Rentals to nav and footer --------------------------------
+
+    core/templates/core/base.html -- desktop nav:
+      Before: About | Programs | Events | Visit & Hours | Contact
+      After:  About | Programs | Events | Visit & Hours | Contact | Rentals
+
+    core/templates/core/base.html -- mobile drawer:
+      Added: <a href="{% url 'rentals' %}">Rentals</a>
+      After Contact, before Membership
+
+    core/templates/core/home.html -- footer "Explore" list:
+      Added: <li><a href="{% url 'rentals' %}">Rentals</a></li>
+      Between Events and Contact
+
+  -- STEP 9: Generate and apply the migration ------------------------------
+
+    Ran: python manage.py makemigrations
+    Output:
+      Migrations for 'core':
+        core\migrations\0002_facilityrentalrequest.py
+          + Create model FacilityRentalRequest
+
+    The generated SQL (simplified):
+      CREATE TABLE "core_facilityrentalrequest" (
+          "id" integer NOT NULL PRIMARY KEY AUTOINCREMENT,
+          "salutation" varchar(5) NOT NULL,
+          "full_name" varchar(120) NOT NULL,
+          "phone" varchar(30) NOT NULL,
+          "facility_main_hall" bool NOT NULL,
+          "facility_kitchen_dining" bool NOT NULL,
+          "facility_dressing_room" bool NOT NULL,
+          "facility_multipurpose" bool NOT NULL,
+          "facility_stage" bool NOT NULL,
+          "event_description" varchar(300) NOT NULL,
+          "event_date" date NOT NULL,
+          "time_from" time NOT NULL,
+          "time_to" time NOT NULL,
+          "agreed_to_terms" bool NOT NULL,
+          "submitted_at" datetime NOT NULL
+      )
+
+    Ran: python manage.py migrate
+    Output: Applying core.0002_facilityrentalrequest... OK
+
+  -- STEP 10: Verify all tests pass ----------------------------------------
+
+    Ran: python manage.py test
+    Output:
+      Ran 44 tests in 0.090s
+      OK
+      System check identified no issues (0 silenced).
+
+FILES CHANGED:
+  core/models.py                                  added FacilityRentalRequest
+  core/forms.py                                   added RentalForm
+  core/views.py                                   added rental_view + updated imports
+  core/urls.py                                    added rentals/ route
+  core/admin.py                                   added FacilityRentalRequestAdmin
+  core/templates/core/rentals.html                CREATED (190 lines)
+  core/templates/core/base.html                   added Rentals to nav + mobile
+  core/templates/core/home.html                   added Rentals to footer
+  static/css/style.css                            added .facility-options .rental-terms
+  core/migrations/0002_facilityrentalrequest.py   CREATED (auto-generated)
+
+
+================================================================================
+COMMAND 10
+User said: "Create a text file for a human to read. It should have each
+command I gave to you, and what you did for it. I want you to give such
+detailed instructions that it'll make open source devs jealous.
+Title it as creation session log"
+================================================================================
+
+WHAT I DID:
+  Created this file: creation_session_log.txt
+
+FILES CHANGED:
+  creation_session_log.txt    (CREATED -- this file)
+
+
+================================================================================
+COMMAND 11
+User said: "Last thing. When I go to the donate and membership pages, if I
+scroll right, it gets really ugly. There's a bunch of white space. Make sure
+I can't scroll for those pages"
+================================================================================
+
+THE PROBLEM:
+  On the donate and membership pages the browser allowed horizontal
+  scrolling, revealing a strip of blank white space to the right of the
+  content. This happens whenever any element extends past the right edge
+  of the viewport -- the browser widens the scrollable area so the
+  overflowing pixels can be scrolled into view, exposing empty background
+  next to everything else.
+
+WHAT I DID:
+  Applied the standard containment fix: added overflow-x: hidden to BOTH
+  the html and body elements in the CSS reset at the top of
+  static/css/style.css.
+
+    Before:
+      html { scroll-behavior: smooth; }
+      body { font-family: ...; }
+
+    After:
+      html { scroll-behavior: smooth; overflow-x: hidden; }
+      body { ...existing properties...; overflow-x: hidden; }
+
+  WHY ON BOTH html AND body?
+    Some browsers (iOS Safari in particular) ignore overflow-x on body
+    unless it is also set on html. Setting it on both is the cross-browser-
+    safe idiom. With it in place, the page can never scroll sideways --
+    anything that pokes past the right edge is simply clipped.
+
+  Note: this is a site-wide fix, not just for donate/membership.
+  Horizontal scrolling is now impossible on every page.
+
+FILES CHANGED:
+  static/css/style.css    (added overflow-x: hidden to html and body)
+
+
+================================================================================
+COMMAND 12
+User said: "what's the admin username and password"
+================================================================================
+
+WHAT I DID:
+  Explained that I do not know it and cannot look it up. The admin account
+  was created by the user themselves via "python manage.py createsuperuser".
+  Django stores passwords only as salted PBKDF2 hashes in the database --
+  never in plain text -- and no credentials exist anywhere in the project
+  files.
+
+  Provided two recovery commands:
+
+    Reset the password for a known username:
+      python manage.py changepassword <username>
+
+    List all accounts (to recover a forgotten username):
+      python manage.py shell -c "from django.contrib.auth.models import User;
+      print(list(User.objects.values('username', 'is_superuser')))"
+
+FILES CHANGED: none
+
+
+================================================================================
+COMMAND 13
+User said: "I want you to add a thank you screen after you rent and donate
+and do the membership. It should say, in h1, Thank You!, and then smaller
+text underneath saying your request will be processed shortly and you should
+receive an email in the next 24 hours. Afterwards, I want you to add what
+you did to session_log"
+================================================================================
+
+GOAL:
+  After a successful submission on any of the three forms (/membership/,
+  /donate/, /rentals/), replace the form with a full thank-you screen:
+    h1: "Thank You!"
+    p:  "Your request will be processed shortly and you should receive
+         an email in the next 24 hours."
+
+WHAT I DID (3 steps):
+
+  -- STEP 1: Add showThankYou() to static/js/forms.js ---------------------
+
+    All three forms submit through the ONE shared handler,
+    TempleForms.handleForm() in forms.js. Implementing the screen there
+    covers membership, donate, and rentals with a single change -- no
+    template edits needed.
+
+    Added a new function:
+
+      function showThankYou(form) {
+        var shell = form.closest('.form-shell');
+        if (!shell) return false;
+        shell.innerHTML =
+          '<div class="thank-you">' +
+            '<div class="ty-check">' +
+              '<svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7"
+               stroke="currentColor" stroke-width="2.5"
+               stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+            '</div>' +
+            '<h1>Thank You!</h1>' +
+            '<p>Your request will be processed shortly and you should ' +
+            'receive an email in the next 24 hours.</p>' +
+            '<a href="/" class="btn btn-maroon">Return to Home</a>' +
+          '</div>';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return true;
+      }
+
+    HOW IT WORKS:
+      form.closest('.form-shell') walks up the DOM from the submitted form
+      to the .form-shell container -- the two-column grid that holds BOTH
+      the dark sidebar (.form-aside) and the white form card (.card-form).
+      Replacing that container's innerHTML wipes the entire form area
+      (sidebar included) and puts the thank-you card in its place. The
+      page header above it ("Become a Member" / "Support Our Temple" /
+      "Reserve a Space") stays visible, so the page still has context.
+
+      window.scrollTo({top: 0}) ensures the user actually sees the
+      confirmation -- on long forms (rentals) they were scrolled all the
+      way down at the submit button when the swap happened.
+
+    Modified the success branch of handleForm:
+
+      Before:
+        if (result.data && result.data.ok) {
+          setFeedback(feedback, 'success', result.data.message);
+          form.reset();
+          ...uncheck amount chips / option cards...
+        }
+
+      After:
+        if (result.data && result.data.ok) {
+          if (!showThankYou(form)) {
+            // fallback if the form is not inside a .form-shell
+            setFeedback(feedback, 'success', result.data.message);
+            form.reset();
+            ...uncheck amount chips / option cards...
+          }
+        }
+
+      The old inline-message behavior is kept as a FALLBACK: if a future
+      form is ever placed outside a .form-shell wrapper, submission still
+      shows the inline success message instead of silently doing nothing.
+
+    WHY SWAP THE DOM INSTEAD OF REDIRECTING TO A /thank-you/ PAGE?
+      The site's forms are AJAX-based precisely to avoid full page reloads.
+      Swapping in place keeps that behavior, needs no new Django route/
+      view/template, and the browser Back button still returns to the
+      previous page instead of a stale submitted form.
+
+    ERROR PATHS UNCHANGED:
+      Validation errors and network errors still display inline in
+      .form-feedback, so the user can correct their input and resubmit
+      without losing anything they typed. Only SUCCESS triggers the swap.
+
+  -- STEP 2: Add CSS for the screen to static/css/style.css ---------------
+
+      .thank-you {
+          grid-column: 1 / -1;      /* span both form-shell grid columns */
+          background: var(--white);
+          border-radius: var(--radius-lg);
+          box-shadow: var(--shadow-card);
+          padding: 80px 32px;
+          text-align: center;
+          max-width: 620px;
+          width: 100%;
+          margin: 0 auto;
+      }
+      .ty-check {
+          width: 72px; height: 72px; border-radius: 50%;
+          background: linear-gradient(135deg, var(--saffron-400),
+                                              var(--gold-500));
+          color: var(--maroon-900);
+          display: flex; align-items: center; justify-content: center;
+          margin: 0 auto 24px;
+          box-shadow: 0 14px 30px -10px rgba(201, 151, 31, 0.6);
+      }
+      .ty-check svg { width: 34px; height: 34px; }
+      .thank-you h1 { font-size: clamp(2.2rem, 4vw, 3rem);
+                      margin-bottom: 12px; }
+      .thank-you p  { color: var(--ink-500); font-size: 1.02rem;
+                      max-width: 400px; margin: 0 auto 32px; }
+
+    WHY grid-column: 1 / -1?
+      .form-shell is a CSS grid with columns "1fr 1.3fr". A single child
+      would otherwise sit only in the first (narrower) column. Spanning
+      from grid line 1 to -1 makes the thank-you card occupy the full row;
+      max-width + margin:auto then center it within that row.
+
+    The screen consists of: a circular gold-gradient badge with a white
+    checkmark (.ty-check), the "Thank You!" h1 in the site's display serif,
+    the processing/email sentence in muted ink, and a maroon "Return to
+    Home" button so the visitor has somewhere to go next.
+
+  -- STEP 3: Verify -------------------------------------------------------
+
+    Confirmed via grep that all three templates wrap their form in
+    <div class="container form-shell">:
+      core/templates/core/membership.html : line 18
+      core/templates/core/donate.html     : line 18
+      core/templates/core/rentals.html    : line 18
+    So form.closest('.form-shell') resolves on all three pages and the
+    swap works everywhere with zero template changes.
+
+    No server-side code changed -- the Django views return the same JSON
+    as before -- so the 44 existing tests are unaffected.
+
+  IMPORTANT CAVEAT FOR TEMPLE STAFF:
+    The thank-you screen PROMISES the visitor an email within 24 hours,
+    but the site does not send any email automatically (no EMAIL_BACKEND
+    is configured). Until automated confirmation emails are built, temple
+    staff must check the Django admin for new submissions and send those
+    emails manually. See item 5 under ITEMS NOT YET DONE.
+
+FILES CHANGED:
+  static/js/forms.js        added showThankYou(); success branch now swaps
+                            the form area for the thank-you screen
+  static/css/style.css      added .thank-you and .ty-check styles
+  creation_session_log.txt  appended COMMANDs 11-13 (this update)
+
+
+================================================================================
+COMMAND 14
+User said (message 1): "[pasted an image of the temple's circular seal logo]
+Add this image in the nav bar instead of the home image."
+User said (message 2, after being asked to save the file): "It's in a img
+folder. It's a jpg. Append to the session log, and whenever I ask you
+something, always append to the session log if it relates to changing code
+to the website"
+================================================================================
+
+CONTEXT:
+  The user pasted an image of the temple's official circular seal logo
+  (orange/gold background, Om symbol, "Hindu Temple of Hampton Roads /
+  Chesapeake, Virginia" text ringing the edge). Chat-pasted images are not
+  directly accessible as files to the coding tools -- they must exist on
+  disk first. I asked the user to save it into the project; they placed it
+  at img/hindu-temple-circle-logo.jpg (project root, not inside static/).
+
+  Previously, the navbar's ".brand-mark" was a small inline SVG placeholder
+  icon (a simple temple/gopuram outline on a conic-gradient saffron/gold
+  circle) sitting to the left of "Hindu Temple of Hampton Roads" in the
+  nav bar. The user wants their real logo image there instead.
+
+WHAT I DID (4 steps):
+
+  -- STEP 1: Locate the saved image -----------------------------------
+
+    Ran a filesystem search and found:
+      img/hindu-temple-circle-logo.jpg
+
+  -- STEP 2: Move the logo into Django's static file structure ---------
+
+    Django's {% static %} template tag only serves files that live under
+    an app's static/ directory (or STATICFILES_DIRS). A file sitting in
+    the bare project-root img/ folder is not servable by {% static %} and
+    would 404 in the browser.
+
+    Created static/img/ (did not exist yet) and copied the file there:
+      static/img/hindu-temple-circle-logo.jpg
+
+    The original img/hindu-temple-circle-logo.jpg was left in place
+    untouched -- nothing was deleted, only copied.
+
+  -- STEP 3: Swap the SVG placeholder for the real logo in base.html ---
+
+    In core/templates/core/base.html, inside the <nav>, changed:
+
+      Before:
+        <span class="brand-mark">
+          <svg viewBox="0 0 24 24" fill="none" ...>
+            <path d="M12 2L4 9v11h16V9l-8-7z" stroke="#4a0e1c" .../>
+            <circle cx="12" cy="13" r="2.2" stroke="#4a0e1c" .../>
+          </svg>
+        </span>
+
+      After:
+        <span class="brand-mark">
+          <img src="{% static 'img/hindu-temple-circle-logo.jpg' %}"
+               alt="Hindu Temple of Hampton Roads seal" />
+        </span>
+
+    Kept the surrounding <a href="{% url 'home' %}" class="brand"> link
+    and the "Hindu Temple of Hampton Roads" text next to it unchanged --
+    only the icon itself was swapped. This is the ONLY template location
+    for the brand mark; the mobile drawer and footer do not repeat it, so
+    no other template needed editing.
+
+    Added a descriptive alt attribute ("Hindu Temple of Hampton Roads
+    seal") for screen-reader accessibility, replacing the SVG (which had
+    no text alternative at all since it was purely decorative).
+
+  -- STEP 4: Update .brand-mark CSS for a photo logo instead of an icon -
+
+    The old CSS was built for a small flat-color SVG glyph centered inside
+    a gradient-filled circle:
+
+      Before:
+        .brand-mark {
+          width: 38px; height: 38px; border-radius: 50%;
+          background: conic-gradient(from 45deg, var(--saffron-500),
+                       var(--gold-500), var(--saffron-400), var(--saffron-500));
+          display: flex; align-items: center; justify-content: center;
+          box-shadow: 0 0 0 3px rgba(255,255,255,0.25);
+        }
+        .brand-mark svg { width: 20px; height: 20px; }
+
+      After:
+        .brand-mark {
+          width: 42px; height: 42px; border-radius: 50%;
+          overflow: hidden;
+          display: flex; align-items: center; justify-content: center;
+          box-shadow: 0 0 0 3px rgba(255,255,255,0.25);
+          flex-shrink: 0;
+        }
+        .brand-mark img { width: 100%; height: 100%; object-fit: cover; }
+        .navbar.is-scrolled .brand-mark { box-shadow: 0 0 0 3px rgba(74,14,28,0.12); }
+
+    WHY these specific changes:
+      - Removed the conic-gradient background entirely -- the JPG is
+        already a complete circular seal design with its own background
+        color, so the old gradient would only have shown through as an
+        ugly ring around a rectangular photo corner.
+      - Added overflow:hidden -- required to actually clip the image into
+        a circle. border-radius alone does not crop a child <img>; the
+        parent must also hide overflow, or the image's square corners
+        poke out past the rounded edge (the same technique used earlier
+        for .cal-embed-wrap around the Google Calendar iframe).
+      - object-fit:cover on the image -- ensures the source JPG (which is
+        presumably not a perfect square) fills the 42x42 circle without
+        stretching or distorting; it crops symmetrically from the longer
+        dimension instead.
+      - width/height bumped 38px -> 42px -- a real photographic seal with
+        fine detail (text ringing the edge, a small Om glyph) reads better
+        a bit larger than the old flat icon needed to be.
+      - flex-shrink:0 -- guards against the circle getting squeezed
+        narrower than 42px if the nav bar brand text wraps or the
+        viewport gets tight, which would otherwise oval-distort the photo.
+      - Added a second, darker ring color for the scrolled navbar state
+        (.navbar.is-scrolled .brand-mark) -- the original white-tinted
+        ring (rgba(255,255,255,0.25)) was designed to stand out against
+        the dark maroon hero background at the top of the page. Once the
+        user scrolls and the navbar switches to its light cream
+        background (.is-scrolled), that same light ring became nearly
+        invisible against the light backdrop. Added a maroon-tinted ring
+        for that state so the logo stays visually separated from the bar
+        at every scroll position.
+
+  -- STEP 5: Verify --------------------------------------------------
+
+    Ran: python manage.py test
+    Output:
+      Ran 113 tests in 1.303s
+      OK
+      System check identified no issues (0 silenced).
+
+    (Test count is higher than the 44 reported earlier in this log because
+    additional tests were added to the project between that point and now,
+    outside the commands recorded in this file.)
+
+STANDING INSTRUCTION RECEIVED IN THIS COMMAND:
+  The user asked that, going forward, every request that results in a
+  change to the website's code be appended to this log automatically,
+  without needing to be asked each time. This entry is the first one
+  written under that standing instruction, and it will continue to apply
+  to all future commands in this project unless the user says otherwise.
+
+FILES CHANGED:
+  img/hindu-temple-circle-logo.jpg          (user-provided, pre-existing;
+                                             left untouched)
+  static/img/hindu-temple-circle-logo.jpg   CREATED (copy of the above,
+                                             placed where Django can serve it)
+  core/templates/core/base.html             swapped SVG brand-mark for
+                                             <img> logo
+  static/css/style.css                      rewrote .brand-mark for a
+                                             circular photo crop instead
+                                             of a flat icon-in-gradient
+  creation_session_log.txt                  appended COMMAND 14 (this entry)
+
+
+================================================================================
+COMMAND 15
+User said: "How do I export this website"
+================================================================================
+
+WHAT THIS MEANT (clarified with the user):
+  "Export" was ambiguous -- could mean deploy it live on the internet, get a
+  copy of the code files, or save it as static HTML. Asked the user directly
+  which one they meant; they confirmed: put it live on the internet.
+
+WHAT I DID -- made the codebase deployment-ready (host-agnostic at this
+point; a specific host, PythonAnywhere, was chosen in COMMAND 17):
+
+  -- Edited templehr/settings.py --------------------------------------
+
+    SECRET_KEY, DEBUG, and ALLOWED_HOSTS changed from hardcoded values to
+    os.environ.get(...) lookups with the CURRENT values kept as the
+    fallback default, so local development behavior is completely
+    unchanged when no environment variables are set:
+
+      SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', '<existing dev key>')
+      DEBUG = os.environ.get('DJANGO_DEBUG', 'True') == 'True'
+      ALLOWED_HOSTS = os.environ.get(
+          'DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1'
+      ).split(',')
+
+    Added WhiteNoise to MIDDLEWARE (right after SecurityMiddleware, per
+    WhiteNoise's own documented ordering requirement) so static files
+    (CSS/JS/images) can be served directly from the Python process in
+    production without needing a separate static file host or CDN.
+
+    Added STATIC_ROOT and a STORAGES dict pointing WhiteNoise at
+    CompressedManifestStaticFilesStorage, which gzip-compresses static
+    files and content-hashes their filenames for cache-busting.
+
+    Added conditional database config: if a DATABASE_URL environment
+    variable is present, parse it with dj-database-url and use that
+    (for hosts that provide managed Postgres); otherwise keep using the
+    existing local SQLite file, unchanged.
+
+    Added a production security-headers block (SESSION_COOKIE_SECURE,
+    CSRF_COOKIE_SECURE, SECURE_HSTS_SECONDS, etc.) that only activates
+    when DEBUG is False, so it never affects local development.
+
+  -- Edited requirements.txt -------------------------------------------
+
+    Added: gunicorn, whitenoise, dj-database-url, psycopg[binary]
+
+  -- Created Procfile ----------------------------------------------------
+
+    web: python manage.py migrate --noinput && python manage.py
+    collectstatic --noinput && gunicorn templehr.wsgi --log-file -
+
+    (This file is specific to Render/Railway/Heroku-style hosts that read
+    a Procfile to know how to start the app. It turned out not to be used
+    once PythonAnywhere was chosen in COMMAND 17 -- PythonAnywhere starts
+    the app via its own WSGI-file mechanism instead -- but it was left in
+    place since it costs nothing to keep and documents an alternative
+    deployment path if the temple ever switches hosts.)
+
+  -- Verified ----------------------------------------------------------
+
+    Installed the new packages locally with pip install -r requirements.txt,
+    ran collectstatic (134 files copied, 400 post-processed) and the full
+    test suite: 113 tests, all passing.
+
+  Also gave the user a plain-language explanation of what remained --
+  pushing to GitHub, picking a host, setting environment variables, and
+  optionally buying a custom domain -- none of which I can do on their
+  behalf since they require the user's own accounts/payment info.
+
+FILES CHANGED:
+  templehr/settings.py    env-var-driven SECRET_KEY/DEBUG/ALLOWED_HOSTS;
+                          WhiteNoise; conditional Postgres; security headers
+  requirements.txt        added gunicorn, whitenoise, dj-database-url, psycopg
+  Procfile                CREATED (Render/Railway-style start command)
+
+
+================================================================================
+COMMAND 16
+User said: "I want to upload it to pythonanywhere. I have an account and
+everything. What python interpreter is this and what is the edition of
+django?"
+================================================================================
+
+WHAT I DID:
+  Ran `python --version` and checked the installed Django version in the
+  local environment.
+
+  Result:
+    Python 3.13.14
+    Django 6.0.6
+
+  Flagged one thing proactively: Django 6.0 requires Python 3.12 or newer,
+  and PythonAnywhere's web-app interpreter dropdown historically lagged
+  behind the latest Python releases, so I noted this needed to be verified
+  before assuming 3.13 would be selectable on their account. (This was
+  confirmed one way or the other in COMMAND 17 via a live web search --
+  see below.)
+
+  Also flagged that PythonAnywhere deploys via a WSGI file, not gunicorn
+  or a Procfile, so the Procfile added in COMMAND 15 would not be used for
+  this host.
+
+FILES CHANGED: none (informational only)
+
+
+================================================================================
+COMMAND 17
+User said: "Set it up for me complete and tell me anything important"
+================================================================================
+
+IMPORTANT LIMITATION DISCLOSED TO THE USER:
+  I cannot log into the user's PythonAnywhere account -- I have no browser
+  or API access to third-party sites that require their login credentials,
+  and I should never be given or handle those credentials directly. So
+  "complete" setup splits into two halves:
+    1. Everything on the CODE side -- I did this fully.
+    2. Everything that happens inside the PythonAnywhere dashboard/console
+       (uploading code, creating a virtualenv, filling in the Web tab,
+       clicking Reload) -- this requires the user's own hands, so I
+       prepared an exact, copy-paste-ready runbook for them instead of
+       claiming to have done it myself.
+
+WHAT I DID (5 steps):
+
+  -- STEP 1: Verified PythonAnywhere's actual Python version support ----
+
+    Used live web search (not training-data knowledge, since this kind of
+    platform detail changes over time) to check what interpreters
+    PythonAnywhere currently offers, since Django 6.0 requires Python
+    3.12+ and I wanted to confirm 3.13 (the version in use locally) is
+    actually available before building the deployment around it.
+
+    Finding: PythonAnywhere actively supports Python 3.10 through 3.13.
+    Accounts created after March 25, 2025 get 3.11/3.12/3.13 by default
+    (on their newer "innit" system image). Python 3.14 exists only as a
+    pre-release. Conclusion: Python 3.13 should be available, but if the
+    user's account predates that cutoff and is on an older system image,
+    they may need to check their account's "System Image" setting or pick
+    3.12 instead (still satisfies Django 6.0's minimum).
+
+  -- STEP 2: Investigated an HTTPS redirect-loop risk before enabling it -
+
+    Before writing SECURE_SSL_REDIRECT = True into the production
+    settings block, researched whether this is safe on a host like
+    PythonAnywhere. Finding: Django can only correctly detect an
+    HTTPS request when it's told to trust a specific proxy header
+    (SECURE_PROXY_SSL_HEADER), and if that header isn't actually being
+    forwarded the way Django expects, turning on SECURE_SSL_REDIRECT
+    causes an INFINITE REDIRECT LOOP that takes the entire site offline
+    -- a well-documented, common Django-on-a-proxy deployment mistake.
+    Since I could not verify PythonAnywhere's exact proxy header
+    behavior for this specific account/plan with certainty, I treated
+    this as a real risk rather than guessing.
+
+    DECISION: split SECURE_SSL_REDIRECT out from the rest of the
+    "production security" block and made it independently opt-in via its
+    own environment variable, defaulting to OFF. The instructions tell
+    the user to leave it off, confirm the live site loads fine over
+    https:// on its own (PythonAnywhere auto-provisions HTTPS and
+    typically redirects http->https at its own layer already), and only
+    flip DJANGO_SECURE_SSL_REDIRECT to 'True' afterward if they want
+    Django to also enforce it. This trades a small amount of defense-in-
+    depth for not risking an outage on day one.
+
+  -- STEP 3: Added CSRF_TRUSTED_ORIGINS support to settings.py -----------
+
+    This app has three CSRF-protected AJAX POST forms (membership, donate,
+    rentals). Django's CSRF protection checks the request's Referer/Origin
+    against trusted origins once a site is served over HTTPS behind a
+    proxy; without this configured, all three forms could start failing
+    with "CSRF verification failed" errors the moment the site goes live
+    on HTTPS -- a failure mode that is easy to miss in local testing
+    (which runs over plain http://) and only shows up in production.
+
+    Added:
+      CSRF_TRUSTED_ORIGINS = [
+          o for o in os.environ.get(
+              'DJANGO_CSRF_TRUSTED_ORIGINS', ''
+          ).split(',') if o
+      ]
+
+    Empty by default (so local dev is unaffected); set via
+    DJANGO_CSRF_TRUSTED_ORIGINS on the host, using the full origin
+    INCLUDING scheme, e.g. "https://yourusername.pythonanywhere.com".
+
+  -- STEP 4: Restructured the "if not DEBUG" security block -------------
+
+    Final production-only settings block in templehr/settings.py:
+
+      if not DEBUG:
+          SESSION_COOKIE_SECURE = True
+          CSRF_COOKIE_SECURE = True
+          SECURE_HSTS_SECONDS = 31536000
+          SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+          SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
+      SECURE_SSL_REDIRECT = os.environ.get(
+          'DJANGO_SECURE_SSL_REDIRECT', 'False'
+      ) == 'True'
+
+    Everything in the "if not DEBUG" block is safe to enable immediately
+    (worst case on a misconfiguration is a cookie silently not being sent,
+    not a site outage), so those stayed tied to DEBUG=False as before.
+    Only SECURE_SSL_REDIRECT was pulled out per Step 2's reasoning.
+
+  -- STEP 5: Generated a fresh production SECRET_KEY ---------------------
+
+    Ran:
+      python -c "from django.core.management.utils import
+      get_random_secret_key; print(get_random_secret_key())"
+
+    Generated a new random key for production use (NOT the same as the
+    hardcoded local-dev fallback already in settings.py, which must never
+    be reused in production since it is now visible in this log and in
+    git history). Provided it to the user to paste into their PythonAnywhere
+    WSGI file -- see deploy/pythonanywhere_wsgi.py below.
+
+  -- STEP 6: Created deploy/pythonanywhere_wsgi.py (reference file) ------
+
+    PythonAnywhere's actual WSGI configuration file lives on their servers
+    and is edited through their "Web" tab, NOT through git -- so nothing
+    in this repo is literally "live." This file exists purely so the exact
+    production configuration is version-controlled and visible to whoever
+    maintains the site next, rather than living only inside PythonAnywhere's
+    web UI where it's invisible to git history.
+
+    Contents set every required environment variable BEFORE calling
+    get_wsgi_application(), since PythonAnywhere's lower-tier plans don't
+    expose a separate environment-variables UI the way Render/Railway do:
+
+      os.environ['DJANGO_SETTINGS_MODULE'] = 'templehr.settings'
+      os.environ['DJANGO_SECRET_KEY'] = '<fresh generated key>'
+      os.environ['DJANGO_DEBUG'] = 'False'
+      os.environ['DJANGO_ALLOWED_HOSTS'] = 'yourusername.pythonanywhere.com'
+      os.environ['DJANGO_CSRF_TRUSTED_ORIGINS'] = 'https://yourusername.pythonanywhere.com'
+      os.environ['DJANGO_SECURE_SSL_REDIRECT'] = 'False'  # see Step 2
+
+    "yourusername" is a placeholder the user must replace with their real
+    PythonAnywhere username, since I have no way to know it (I do not have
+    access to their account).
+
+  -- STEP 7: Verified nothing broke -------------------------------------
+
+    Ran the full test suite after all settings.py changes:
+      python manage.py test
+      Ran 113 tests in 8.660s
+      OK
+      System check identified no issues (0 silenced).
+
+    Also re-ran collectstatic to confirm WhiteNoise's manifest storage
+    backend still works with the additional settings changes: 134 files
+    copied, 400 post-processed, no errors.
+
+REMAINING STEPS -- THESE REQUIRE THE USER'S OWN ACTIONS IN THE
+PYTHONANYWHERE DASHBOARD (I cannot do these; explained why above):
+
+  1. Get the code onto PythonAnywhere -- either push this repo to GitHub
+     and `git clone` it from a PythonAnywhere Bash console, or zip the
+     project folder and use PythonAnywhere's "Upload a file" feature, then
+     unzip it from a Bash console.
+
+  2. Open a PythonAnywhere Bash console and create a virtualenv:
+       mkvirtualenv --python=python3.13 temple-venv
+       pip install -r requirements.txt
+     (If 3.13 is not offered on their account, use python3.12 instead --
+     Django 6.0's minimum supported version.)
+
+  3. In the Bash console, inside the project folder:
+       python manage.py migrate
+       python manage.py createsuperuser
+       python manage.py collectstatic --noinput
+
+  4. On the "Web" tab: create a new web app (Manual configuration, not
+     the Django wizard, since this project already has its own settings
+     structure), point it at the virtualenv created in step 2, and set
+     the "Source code" / "Working directory" to the project folder.
+
+  5. Click the WSGI configuration file link on the Web tab and replace its
+     contents with deploy/pythonanywhere_wsgi.py's contents (after
+     replacing every "yourusername" placeholder and pasting in the fresh
+     SECRET_KEY generated in Step 5 above).
+
+  6. On the Web tab's "Static files" section, add a mapping:
+       URL: /static/
+       Directory: /home/yourusername/temple_stuff/staticfiles
+     (This lets PythonAnywhere's front end serve static files directly,
+     which is faster than routing them through WhiteNoise/WSGI, though
+     WhiteNoise remains in place as a fallback either way.)
+
+  7. Click the green "Reload" button on the Web tab. Visit
+     yourusername.pythonanywhere.com and confirm the site loads.
+
+  8. Only after confirming the site works fine over https:// on its own:
+     optionally set DJANGO_SECURE_SSL_REDIRECT = 'True' in the WSGI file
+     and reload again, per the reasoning in Step 2.
+
+FILES CHANGED:
+  templehr/settings.py           added CSRF_TRUSTED_ORIGINS support; split
+                                 SECURE_SSL_REDIRECT out as its own opt-in
+                                 setting (default off) to avoid a possible
+                                 infinite-redirect-loop outage
+  deploy/pythonanywhere_wsgi.py  CREATED -- reference copy of the exact
+                                 WSGI configuration to paste into
+                                 PythonAnywhere's Web tab
+  creation_session_log.txt       appended COMMANDs 15-17 (this update)
+
+
+================================================================================
+COMMAND 18
+User said: "DELETE EVERYHTING FOR PYTHONANYWHERE!! Make it for Render"
+================================================================================
+
+WHAT THIS MEANT:
+  Abandon the PythonAnywhere deployment path set up in COMMAND 17 and
+  re-target the deployment at Render (render.com) instead.
+
+WHAT I DID (5 steps):
+
+  -- STEP 1: Deleted the PythonAnywhere files ---------------------------
+
+    Deleted deploy/pythonanywhere_wsgi.py and the deploy/ folder that
+    contained it. That file was only a reference copy of PythonAnywhere's
+    WSGI configuration; nothing else in the project imported or used it,
+    so removal has zero effect on the app itself.
+
+    NOTE: the generic deployment work from COMMAND 15 (env-var-driven
+    settings, WhiteNoise, dj-database-url, gunicorn, Procfile) was NOT
+    deleted -- none of it was PythonAnywhere-specific, and all of it is
+    exactly what Render needs. Only the WSGI reference file was
+    PythonAnywhere-specific.
+
+  -- STEP 2: Researched current Render specifics (live web search) ------
+
+    Verified against current (July 2026) sources rather than memory:
+      - render.yaml blueprint schema and the documented Django deploy
+        pattern (build.sh + gunicorn startCommand)
+      - PYTHON_VERSION env var must be a FULL patch version (e.g.
+        "3.13.14", not "3.13")
+      - Render's free Postgres expires 30 days after creation, with a
+        14-day grace period to upgrade before the database and its data
+        are permanently deleted
+      - Render's free web services spin down after 15 minutes of
+        inactivity; the next visitor waits ~30-60 seconds for cold start
+      - Render redirects http -> https at its edge automatically and sets
+        the RENDER_EXTERNAL_HOSTNAME env var on every deploy
+
+  -- STEP 3: Made settings.py Render-aware ------------------------------
+
+    In templehr/settings.py:
+
+      a) Added automatic host configuration using the env var Render
+         provides out of the box:
+
+           RENDER_EXTERNAL_HOSTNAME = os.environ.get('RENDER_EXTERNAL_HOSTNAME')
+           if RENDER_EXTERNAL_HOSTNAME:
+               ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
+               CSRF_TRUSTED_ORIGINS.append(f'https://{RENDER_EXTERNAL_HOSTNAME}')
+
+         This means NO manual DJANGO_ALLOWED_HOSTS or
+         DJANGO_CSRF_TRUSTED_ORIGINS configuration is needed on Render --
+         the site self-configures for its own onrender.com URL. Those two
+         env vars still exist for later, when a custom domain (e.g.
+         hindutemplehr.org) is added.
+
+      b) Updated comments that referenced PythonAnywhere to reference
+         Render instead (the SECURE_SSL_REDIRECT explanation now notes
+         that Render redirects http->https at its edge, making Django-
+         level redirect redundant there).
+
+    Everything else in settings.py (env-var SECRET_KEY/DEBUG, WhiteNoise,
+    DATABASE_URL -> Postgres switching, security headers) was already
+    host-agnostic and needed no changes.
+
+  -- STEP 4: Created the Render deployment files ------------------------
+
+    build.sh (NEW) -- Render runs this on every deploy:
+
+      #!/usr/bin/env bash
+      set -o errexit
+      pip install -r requirements.txt
+      python manage.py collectstatic --noinput
+      python manage.py migrate
+
+    render.yaml (NEW) -- a Render "Blueprint": infrastructure-as-code
+    that defines the entire deployment. In the Render dashboard the user
+    picks New + -> Blueprint -> connects the GitHub repo, and Render
+    creates everything in this file automatically:
+
+      - A free-plan Postgres database (templehr-db) whose connection
+        string is injected as DATABASE_URL (settings.py already switches
+        from SQLite to Postgres when that var is present)
+      - A free-plan Python web service that builds with "bash build.sh"
+        and serves with "gunicorn templehr.wsgi:application"
+      - Env vars: PYTHON_VERSION=3.13.14 (matches local; full patch
+        version required by Render), DJANGO_SECRET_KEY with
+        generateValue:true (Render generates a strong random key itself,
+        so no secret ever needs to be typed or committed),
+        DJANGO_DEBUG=False, WEB_CONCURRENCY=4
+
+    .gitattributes (NEW) -- forces LF line endings on *.sh files.
+    WHY: this project is developed on Windows, where git can convert
+    files to CRLF line endings. bash on Linux (Render's build
+    environment) chokes on CRLF scripts with cryptic "$'\r': command
+    not found" errors. This one-line file prevents that entire class of
+    failure before it happens.
+
+    WHY "bash build.sh" INSTEAD OF "./build.sh" IN render.yaml:
+    files committed from Windows don't carry the Unix executable
+    permission bit, so ./build.sh would fail with "Permission denied".
+    Invoking it through bash sidesteps file permissions entirely.
+
+    The Procfile from COMMAND 15 was left in place: Render ignores
+    Procfiles (it uses render.yaml / dashboard settings instead), and
+    the Procfile still documents a working start command for
+    Railway/Heroku-style hosts if the temple ever switches.
+
+  -- STEP 5: Verified ----------------------------------------------------
+
+    python manage.py test
+    Ran 113 tests in 7.467s -- OK, no issues.
+
+WHAT THE USER STILL NEEDS TO DO (requires their accounts; I cannot):
+
+  1. Push this repo to GitHub (the repo currently has NO commits -- ask
+     Claude to commit when ready, then push).
+  2. In the Render dashboard: New + -> Blueprint -> connect the GitHub
+     repo. Render reads render.yaml and builds everything.
+  3. After first deploy, create the Django admin account from Render's
+     Shell tab: python manage.py createsuperuser
+  4. IMPORTANT -- free-tier limits found in Step 2's research:
+       - Free Postgres EXPIRES AFTER 30 DAYS (14-day grace, then data is
+         deleted). Upgrade the database (~$6-7/mo) before then or all
+         form submissions are lost.
+       - Free web service sleeps after 15 idle minutes; first visitor
+         then waits 30-60s. Starter plan (~$7/mo) keeps it always-on.
+       - Do NOT rely on SQLite on Render: its disk is wiped on every
+         deploy/restart, which is exactly why the blueprint provisions
+         Postgres.
+
+FILES CHANGED:
+  deploy/pythonanywhere_wsgi.py  DELETED (with its deploy/ folder)
+  templehr/settings.py           RENDER_EXTERNAL_HOSTNAME auto-config;
+                                 comments re-targeted from PythonAnywhere
+                                 to Render
+  build.sh                       CREATED -- Render build script
+  render.yaml                    CREATED -- Render Blueprint (web service +
+                                 Postgres + env vars)
+  .gitattributes                 CREATED -- forces LF endings on *.sh
+  creation_session_log.txt       appended COMMAND 18 (this update)
+
+
+================================================================================
+  COMPLETE FILE INVENTORY -- ENTIRE SESSION
+================================================================================
+
+CREATED:
+  creation_session_log.txt
+  core/templates/core/events.html              Google Calendar embed page
+  core/templates/core/rentals.html             Facility rental form
+  core/migrations/0002_facilityrentalrequest.py  Auto-generated migration
+  memory/admin-security-hardening.md           Persistent memory note
+
+DELETED:
+  static/js/calendar.js                        Custom calendar JavaScript
+  core/migrations/0002_event.py                Event model migration
+  [old] core/templates/core/events.html        Custom month-grid template
+
+MODIFIED:
+  core/models.py        removed Event; added FacilityRentalRequest
+  core/forms.py         removed EventForm; added RentalForm
+  core/views.py         FULL REWRITE -- removed calendar code; added rental_view
+  core/urls.py          removed calendar routes; added rentals/ route
+  core/admin.py         removed EventAdmin; added FacilityRentalRequestAdmin
+  core/templates/core/base.html   Events re-added; Rentals added to nav/drawer
+  core/templates/core/home.html   Events + Rentals added to footer
+  static/css/style.css  removed ~160 lines calendar CSS; added embed + rentals
+                        CSS; overflow-x:hidden fix; thank-you screen styles
+  static/js/forms.js    success handler now swaps in a full thank-you screen
+  memory/MEMORY.md      added pointer to admin-security-hardening.md
+
+
+================================================================================
+  CURRENT URL MAP
+================================================================================
+
+  GET  /               home view -> home.html
+  GET  /membership/    membership_view -> membership.html
+  POST /membership/    validates MembershipForm -> saves MembershipApplication
+                       -> returns JsonResponse {ok, message}
+  GET  /donate/        donate_view -> donate.html
+  POST /donate/        validates DonationForm -> saves DonationPledge
+                       -> returns JsonResponse {ok, message}
+  GET  /events/        events_view -> events.html (Google Calendar iframe)
+  GET  /rentals/       rental_view -> rentals.html
+  POST /rentals/       validates RentalForm -> saves FacilityRentalRequest
+                       -> returns JsonResponse {ok, message}
+  *    /admin/         Django admin (templehr/urls.py)
+
+
+================================================================================
+  ITEMS NOT YET DONE (do not implement until explicitly asked)
+================================================================================
+
+1. SPAM PROTECTION ON /rentals/
+   The rental_view lacks the @rate_limited decorator and honeypot field
+   that membership_view and donate_view both have. To add:
+   - views.py: add @rate_limited above @require_http_methods on rental_view
+   - forms.py: have RentalForm extend HoneypotMixin
+   - rentals.html: add the hidden honeypot input
+
+2. TESTS FOR THE RENTALS FEATURE
+   No tests cover FacilityRentalRequest, RentalForm, or rental_view.
+   Tests to write (core/tests.py):
+   - GET /rentals/ -> 200
+   - POST valid data -> 200, record created in DB
+   - POST with no facility selected -> 400
+   - POST with time_to <= time_from -> 400
+   - POST with agreed_to_terms=False -> 400
+   - POST with blank full_name -> 400
+
+3. CHANGE THE ADMIN URL
+   Currently at the default /admin/. Per memory note, move to something
+   non-obvious by editing templehr/urls.py:
+     path('temple-staff-panel/', admin.site.urls),
+
+4. PRODUCTION SETTINGS
+   settings.py still has DEBUG=True. Before going live, set:
+     DEBUG = False
+     ALLOWED_HOSTS = ['your-domain.com', 'www.your-domain.com']
+     SECURE_SSL_REDIRECT = True
+     SESSION_COOKIE_SECURE = True
+     CSRF_COOKIE_SECURE = True
+     SECURE_HSTS_SECONDS = 31536000
+     SECRET_KEY = os.environ['DJANGO_SECRET_KEY']
+
+5. EMAIL SENDING (now more important -- see COMMAND 13)
+   The site currently sends NO email at all.
+   a) Visitor confirmation: the thank-you screen added in COMMAND 13 tells
+      visitors they "should receive an email in the next 24 hours." Until
+      automated emails exist, temple staff must check the Django admin for
+      new submissions and send those emails manually. To automate, add
+      send_mail() to membership_view, donate_view, and rental_view --
+      each already has the person's contact info in cleaned_data.
+   b) Staff notification: the same send_mail() calls can also notify
+      hindutemplehr@gmail.com on each new submission so staff do not
+      need to poll the admin.
+   Both require configuring EMAIL_BACKEND and SMTP credentials in
+   settings.py.
+
+
+================================================================================
+  END OF CREATION SESSION LOG
+================================================================================

@@ -1,0 +1,29 @@
+{% extends "core/base.html" %}
+
+{% block title %}Events — Hindu Temple of Hampton Roads{% endblock %}
+{% block description %}Upcoming events and services at the Hindu Temple of Hampton Roads{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="container">
+    <h1>Temple Calendar</h1>
+    <p>Stay up to date with our pujas, festivals, classes, and community events.</p>
+  </div>
+</div>
+
+<section class="cal-section">
+  <div class="container">
+    <div class="cal-embed-wrap">
+      <iframe
+        src="{{ calendar_src }}"
+        style="border: 0"
+        width="100%"
+        height="650"
+        frameborder="0"
+        scrolling="no"
+        title="Temple Events Calendar">
+      </iframe>
+    </div>
+  </div>
+</section>
+{% endblock %}

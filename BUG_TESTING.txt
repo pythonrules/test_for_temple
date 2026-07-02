@@ -1,0 +1,261 @@
+BUG TESTING
+Hindu Temple of Hampton Roads Website — Full Bug Hunt, Reasoning, and Fixes
+============================================================================
+
+This file explains, in plain language, WHY each step was taken during the
+testing of this website, WHAT was found, and HOW each problem was fixed.
+For the raw command-by-command transcript, see SESSION_LOG.txt. This file
+focuses on the reasoning behind the work.
+
+============================================================================
+STEP 1 — READ THE CODE FIRST
+============================================================================
+Before trying to break anything, I read every file in the project: the
+models (database tables), forms, views (the logic behind each page), the
+admin panel setup, the templates (HTML pages), and the JavaScript that
+submits the forms.
+
+Reasoning: you cannot design good attacks against a system you don't
+understand. Reading the code first also surfaces "obvious" bugs (like a
+hardcoded personal email address) that no test would ever stumble onto by
+accident.
+
+============================================================================
+STEP 2 — CONFIRM THE STARTING POINT WAS HEALTHY
+============================================================================
+Ran the existing test suite (python manage.py test -v 2). 44 tests, all
+passed.
+
+Reasoning: before torturing the app, I needed a known-good baseline. If I
+found failures later, I needed to be sure they were caused by real bugs —
+not by something already broken before I touched anything.
+
+Also ran Django's own auditors:
+- python manage.py check --deploy → flagged 6 settings that are expected
+  to be "unsafe" in local development (DEBUG=True, no HTTPS enforced,
+  etc.) but must be fixed before going live. These are normal for a dev
+  environment, not bugs.
+- python manage.py makemigrations --check --dry-run → confirmed the
+  database schema matched the code exactly (no missing migrations).
+
+Reasoning: these are two free, built-in sanity checks. No reason to
+manually search for problems that a one-line command already checks for.
+
+============================================================================
+STEP 3 — WRITE AN ADVERSARIAL "TORTURE" TEST SUITE
+============================================================================
+Created core/tests_torture.py with 62 new tests specifically designed to
+try to break the site rather than confirm it works. This included:
+
+- Submitting forms with missing fields, wrong types, giant strings,
+  negative numbers, and malformed JSON.
+- Sending requests with the wrong HTTP method (HEAD, PUT, DELETE) to see
+  what happens.
+- Hammering the same form dozens of times in a row to test rate limiting.
+- Trying to book the same rental facility twice for overlapping times.
+- Trying to submit a rental for a date in the past.
+- Poking at the admin panel to see if "Add" pages worked correctly.
+- Feeding JSON lists/dictionaries into fields that expect plain text.
+
+Reasoning: real users (and bots/spammers) don't fill out forms the polite
+way the UI expects. The only way to find these problems is to
+deliberately simulate hostile or careless input, not just re-test the
+happy path.
+
+Result of running this suite: 15 tests failed, revealing 15 real bugs
+(see Step 4). Every failure was manually inspected — I did not treat a
+failing test as a "bug" until I confirmed the underlying behavior really
+was wrong, to avoid chasing false positives caused by a badly written
+test.
+
+============================================================================
+STEP 4 — THE BUGS FOUND, AND THE REASONING BEHIND EACH FIX
+============================================================================
+
+1. Rentals form had no spam rate limiting.
+   Why it mattered: Donate and Membership were protected from being
+   spammed with rapid repeated submissions, but Rentals was not — someone
+   could flood the database with junk requests.
+   Fix: added the same @rate_limited protection already used elsewhere.
+
+2. Rentals form had no honeypot field.
+   Why it mattered: Donate and Membership had a hidden trap field that
+   catches bots (a real user never fills in a field they can't see; a bot
+   filling every field will). Rentals was missing this.
+   Fix: added the hidden "website" field to the rentals template and form,
+   matching the other two forms.
+
+3. Rentals accepted event dates in the past.
+   Why it mattered: nothing stopped someone from "booking" a hall for a
+   date that already happened, which is meaningless and would clutter the
+   admin panel with garbage requests.
+   Fix: added validation that rejects any event date before today.
+
+4. Double-booking was allowed.
+   Why it mattered: two different people could book the exact same
+   facility for overlapping times with no warning, which would cause a
+   real-world scheduling conflict at the temple.
+   Fix: added a check that looks for any existing request for the same
+   facility with an overlapping time window, and rejects the new one with
+   a clear message and the temple's phone number as a fallback.
+
+5. Rentals had no test coverage at all.
+   Why it mattered: a form with zero tests is a form nobody will notice
+   breaking when the code changes later.
+   Fix: wrote a full set of tests covering the rentals endpoint
+   end-to-end.
+
+6 & 7. Admin "Add" page for Donations and Rentals caused server errors
+   (HTTP 500).
+   Why it mattered: every field in these admin views was marked read-only
+   (correctly, since these should only come from the public forms), but
+   Django still let staff click "Add," which tried to save a completely
+   blank record and crashed the database. A crash is worse than simply
+   disabling the button.
+   Fix: explicitly disabled the "Add" permission for these models.
+
+8. Admin "Add" for Membership silently created blank records.
+   Why it mattered: instead of crashing, this one succeeded — leaving
+   fake, empty membership applications in the database with no error at
+   all, which is arguably worse because nobody would notice.
+   Fix: same fix as #6/#7 — "Add" is now disabled for all three submission
+   types, since staff should only ever review what came in through the
+   website, never hand-create fake entries.
+
+9. Sending a JSON list or object where plain text was expected got
+   silently converted to a string like "['Bobby', 'Tables']" and stored in
+   the database.
+   Why it mattered: this is a data-integrity and minor injection concern —
+   malformed data could end up permanently stored and displayed in the
+   admin.
+   Fix: the request parser now only accepts plain values (text, numbers,
+   true/false, null) and rejects lists/objects outright.
+
+10. HEAD requests to any of the three form pages returned an error
+    (405 Method Not Allowed).
+    Why it mattered: HEAD requests are a standard, harmless way for
+    browsers, monitoring tools, and search engines to check if a page is
+    alive without downloading the whole page. Blocking them can break
+    uptime monitors and some browser prefetching behavior.
+    Fix: allowed HEAD requests alongside GET/POST on all three form views.
+
+11. The spam rate limiter was shared across all three forms.
+    Why it mattered: if someone submitted 5 donations in a row (hitting
+    the limit), it would also block them from submitting a completely
+    unrelated membership form — a false lockout with no real security
+    benefit.
+    Fix: the rate limiter now tracks each form separately per visitor, so
+    hitting the limit on one form no longer affects the others.
+
+12. The rate limiter's internal memory could grow forever.
+    Why it mattered: the limiter stores one entry per visitor IP address
+    in server memory. Without cleanup, a busy site would slowly leak
+    memory over weeks/months until the server needed a restart.
+    Fix: added automatic cleanup that prunes old, expired entries once the
+    tracking dictionary grows past 1,000 entries.
+
+13. Error messages didn't say which field was wrong.
+    Why it mattered: a user who left "Email" blank would just see a
+    generic "please check your submission" message with no idea what to
+    fix.
+    Fix: error messages are now prefixed with the actual field name, e.g.
+    "Email: This field is required."
+
+14. A donation of "1e2" (scientific notation for 100) displayed as
+    "$1E+2" in the confirmation message, even though the database stored
+    it correctly as $100.00.
+    Why it mattered: this is purely a cosmetic/display bug, but a $1E+2
+    confirmation message looks broken and unprofessional to a donor who
+    just gave money.
+    Fix: the confirmation message now formats the amount properly with a
+    dollar sign, commas, and two decimal places.
+
+15. The Events page publicly exposed a personal Gmail address in the page
+    source (as part of the embedded Google Calendar link).
+    Why it mattered: this is a privacy leak — anyone viewing the page
+    source could see a personal email address that has nothing to do with
+    the temple's official presence.
+    Fix: moved the calendar link into a single named setting
+    (TEMPLE_CALENDAR_EMBED_SRC) so it can be swapped for a temple-owned
+    account's calendar in one place. NOTE: the account itself still needs
+    to be created and swapped in by a human — I cannot create a Google
+    account on the temple's behalf. This remains an open action item.
+
+16 (found by reading the code, not by a failing test): after submitting
+    an anonymous donation successfully, the "Full Name" field stayed
+    permanently greyed out/disabled for the next donor, even if they
+    weren't giving anonymously.
+    Why it mattered: this would confuse and block the very next legitimate
+    donor after any anonymous gift, without any error message explaining
+    why the name field wouldn't accept input.
+    Why the test suite didn't catch it: this is a pure front-end
+    JavaScript timing bug — Django's form.reset() (used after a
+    successful submit) does not fire the same "change" event that the
+    anonymous checkbox listens for, so the code that re-enables the field
+    never ran. Automated backend tests can't see this because it never
+    touches the server.
+    Fix: added a listener for the form's "reset" event that re-checks the
+    checkbox state and re-enables the field if needed.
+
+============================================================================
+STEP 5 — LIVE SMOKE TESTS (BEFORE AND AFTER FIXES)
+============================================================================
+Beyond the automated test suite, I started a real local web server twice
+(once before fixing anything, once after) and manually sent real HTTP
+requests to it — including fetching a real CSRF token from a real page
+and submitting a real form with it — the same way a real browser would.
+
+Reasoning: Django's automated test client is convenient but simulates
+some things (like CSRF handling and session cookies) in a simplified way.
+Running against a real live server catches any gap between "the test
+client says this works" and "this actually works in a browser." Both
+smoke tests confirmed the site behaved exactly as expected. Test-only
+records created during these live checks (fake donations) were deleted
+immediately afterward so they wouldn't pollute the real database.
+
+============================================================================
+STEP 6 — REWRITE THE TORTURE TESTS TO LOCK IN THE FIXES
+============================================================================
+Once every bug was fixed, I rewrote core/tests_torture.py so that instead
+of proving bugs exist, it now proves the fixes work and stay working —
+plus added a handful of brand-new tests for behavior that didn't exist
+before the fixes (overlapping bookings, adjacent time slots, admin "Add"
+being blocked, HEAD requests succeeding, etc.).
+
+Reasoning: a bug that was fixed once but has no permanent test can silently
+come back the next time someone edits the code. Keeping this file
+permanently in the project (per your explicit instruction) turns every
+bug found this session into a permanent guardrail.
+
+Final result: python manage.py test → 113 tests, all passing (up from the
+original 44, plus the new torture suite).
+
+============================================================================
+STEP 7 — DOCUMENTATION
+============================================================================
+Updated README.md to reflect reality: Rentals is now a real backend
+feature (not just Membership/Donate), the admin panel is described as
+review-only, the calendar setting is documented along with the manual
+step still needed, the spam/abuse protections are listed, and the test
+count was corrected to the real number (113).
+
+Reasoning: documentation that lies about what the code does is worse than
+no documentation — the README needed to match the fixed codebase exactly.
+
+============================================================================
+WHAT STILL NEEDS A HUMAN
+============================================================================
+Two things were identified that I cannot complete without you, because
+they require your own accounts/decisions, not code changes:
+
+1. Swap the Events page calendar to a temple-owned Google account. Create
+   a Google account for the temple, make its calendar public in Google
+   Calendar's settings, then paste its embed link into
+   TEMPLE_CALENDAR_EMBED_SRC in templehr/settings.py.
+
+2. The pre-publish checklist before this goes live on the internet:
+   set DEBUG = False, generate a new SECRET_KEY from an environment
+   variable (not hardcoded), set ALLOWED_HOSTS to your real domain,
+   turn on HTTPS-related security settings, set up proper static file
+   serving and a production web server, and set up backups for the
+   database.
